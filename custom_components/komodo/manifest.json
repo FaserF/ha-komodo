@@ -1,6 +1,10 @@
 {
   "domain": "komodo",
   "name": "Komodo",
+  "categories": [
+    "computers_network.nas_servers",
+    "computers_network.monitoring"
+  ],
   "codeowners": [
     "@dkarv"
   ],

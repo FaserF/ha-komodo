@@ -19,17 +19,20 @@ This gives you full visibility and basic control over your Komodo-managed infras
 
 ***
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
-### 1. Installation via Home Assistant Marketplace / HACS (Recommended)
+### 1. Installation via Home Assistant Marketplace (fka HACS) (Recommended)
 
-The easiest way to install the Komodo integration is via the **Home Assistant Marketplace** (or HACS on earlier versions).
+The easiest way to install the Komodo integration is via the **Home Assistant Marketplace (fka HACS)** (or Home Assistant Marketplace (fka HACS) on earlier versions).
 
+<!-- ha-marketplace:exclude-start -->
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store / Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=dkarv&repository=ha-komodo&category=integration)
+<!-- ha-marketplace:exclude-end -->
 
-### 2. Manual Repository Addition in Home Assistant Marketplace
+### 2. Manual Repository Addition in Home Assistant Marketplace (fka HACS)
 
-1. In Home Assistant, open **Marketplace** (or **HACS**).
+1. In Home Assistant, open **Marketplace** (or **Home Assistant Marketplace (fka HACS)**).
 2. Go to the **Integrations** tab.
 3. Click the three dots **(⋮)** in the top right corner and select **Custom repositories**.
 4. Enter the URL: `https://github.com/dkarv/ha-komodo`
@@ -47,6 +50,7 @@ The easiest way to install the Komodo integration is via the **Home Assistant Ma
 4. **Restart Home Assistant** to load the new integration.
 
 ***
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
