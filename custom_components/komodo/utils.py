@@ -1,8 +1,9 @@
 import asyncio
 import ipaddress
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
+import aiohttp
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -68,7 +69,7 @@ def create_stack_device_info(
     )
     if stack.server_id:
         if not _SUPPORTS_VIA_DEVICE_ID:
-            device_info["via_device"] = (DOMAIN, stack.server_id)
+            cast(Any, device_info)["via_device"] = (DOMAIN, stack.server_id)
         elif (server_device_id := server_device_ids.get(stack.server_id)) is not None:
             device_info["via_device_id"] = server_device_id
     return device_info
@@ -332,6 +333,86 @@ def parse_vcs_url(url: str | None) -> str | None:
         return f"https://{host}/{owner}/{repo}"
 
     return None
+
+
+_IMAGE_VARIANT_RE = re.compile(
+    r"-(?:alpine[\d.]*|slim|bookworm|bullseye|buster|jammy|noble|focal|dind|rootless|nonroot|distroless)(?:-[a-z0-9.]+)*$",
+    re.IGNORECASE,
+)
+
+
+def normalize_version(version: str | None) -> str:
+    """Normalize a version string for equivalence comparison."""
+    if not version:
+        return ""
+    cleaned = re.sub(r"\s*[\(\[].*?[\)\]]", "", version).strip()
+    cleaned = cleaned.lstrip("vV")
+    return _IMAGE_VARIANT_RE.sub("", cleaned).lower()
+
+
+def versions_match(v1: str | None, v2: str | None) -> bool:
+    """Return True when two version strings represent the same base version."""
+    n1 = normalize_version(v1)
+    n2 = normalize_version(v2)
+    return bool(n1 and n2 and n1 == n2)
+
+
+async def _url_exists(session: aiohttp.ClientSession, url: str) -> bool:
+    """Check whether a URL responds without a 4xx/5xx error."""
+    try:
+        async with asyncio.timeout(5):
+            async with session.head(url, allow_redirects=True) as resp:
+                if resp.status < 400:
+                    return True
+                if resp.status == 405:
+                    async with session.get(url, allow_redirects=True) as get_resp:
+                        return get_resp.status < 400
+                return False
+    except Exception:
+        return False
+
+
+async def resolve_valid_release_url(
+    session: aiohttp.ClientSession,
+    url: str | None,
+    *,
+    image: str | None = None,
+    labels: dict[str, str] | None = None,
+    stack_repo_link: str | None = None,
+) -> str | None:
+    """Validate a derived release URL and fall back if it returns 404."""
+    if not url:
+        return None
+
+    # Only probe GitHub release tag URLs that may have been guessed with a 'v' prefix
+    # or for repos that do not publish GitHub releases per tag (e.g. nginx/docker-nginx).
+    tag_match = re.match(r"^(https://github\.com/[^/]+/[^/]+)/releases/tag/(.+)$", url)
+    if not tag_match:
+        return url
+
+    if await _url_exists(session, url):
+        return url
+
+    repo_url, tag = tag_match.group(1), tag_match.group(2)
+    if tag.startswith("v"):
+        no_v_url = f"{repo_url}/releases/tag/{tag.removeprefix('v')}"
+        if await _url_exists(session, no_v_url):
+            return no_v_url
+
+    # Fall back to explicit OCI project URL, registry tags page, or repository root.
+    if labels:
+        for key in ("org.opencontainers.image.changelog", "org.opencontainers.image.url"):
+            if candidate := labels.get(key):
+                candidate = candidate.strip()
+                if candidate.startswith("http") and candidate != url:
+                    return candidate
+
+    if registry_url := derive_changelog_url(
+        image=image, labels=None, stack_repo_link=stack_repo_link, version=None
+    ):
+        return registry_url
+
+    return repo_url
 
 
 def derive_changelog_url(

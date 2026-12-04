@@ -45,7 +45,7 @@ async def async_setup_entry(
     # Build run buttons (disabled by default)
     build_entities = create_build_buttons(komodo.coordinator, komodo.api, entry.entry_id)
 
-    async_add_entities(procedure_entities + action_entities + deploy_entities + build_entities)
+    async_add_entities([*procedure_entities, *action_entities, *deploy_entities, *build_entities])
 
 
 class KomodoProcedureButton(CoordinatorEntity[KomodoCoordinator], ButtonEntity):

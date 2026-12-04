@@ -123,3 +123,130 @@ def test_update_entity_release_notes_fallback():
         "[View Changelog / Release Notes](https://hub.docker.com/r/tailscale/tailscale/tags)"
         in notes
     )
+
+
+def test_version_is_newer_and_matching():
+    from custom_components.komodo.utils import versions_match
+
+    assert versions_match("1.31.10", "1.31.10-alpine") is True
+    assert versions_match("v2026.12.0", "2026.12.0") is True
+    assert versions_match("29.9.1", "29.9.3-dind") is False
+
+    coord = _coordinator()
+    stack = MagicMock()
+    stack.id = "s1"
+    stack.name = "production-stack"
+    stack.info.server_id = "srv1"
+    svc_item = StackServiceWithUpdate(
+        service="tailnet-proxy",
+        image="nginx:alpine",
+        latest_image="nginx:alpine",
+        update_available=True,
+    )
+    stack.info.services = [svc_item]
+    coord.data.add_stacks([stack])
+
+    svc = coord.data.stacks["s1"].services["tailnet-proxy"]
+    svc.update_info = KomodoUpdateInfo(
+        updated_at=100.0,
+        current_version="1.31.10",
+        new_version="1.31.10 (update available)",
+    )
+
+    entity = KomodoUpdateEntity(
+        coordinator=coord,
+        item_id="entry_s1_tailnet_proxy",
+        stack_id="s1",
+        stack_name="production-stack",
+        service_name="tailnet-proxy",
+        device_info=MagicMock(),
+    )
+
+    assert entity.version_is_newer("1.31.10 (update available)", "1.31.10") is True
+    assert entity.version_is_newer("1.31.10-alpine", "1.31.10") is True
+
+    svc.update_available = False
+    assert entity.version_is_newer("1.31.10 (update available)", "1.31.10") is False
+
+
+async def test_resolve_valid_release_url_fallbacks():
+    from unittest.mock import AsyncMock
+
+    from custom_components.komodo.utils import resolve_valid_release_url
+
+    def _mock_resp(status: int):
+        resp = MagicMock()
+        resp.status = status
+        cm = MagicMock()
+        cm.__aenter__ = AsyncMock(return_value=resp)
+        cm.__aexit__ = AsyncMock(return_value=None)
+        return cm
+
+    session = MagicMock()
+    # 1. Both v-prefixed and non-v-prefixed 404 -> falls back to OCI url
+    session.head = MagicMock(side_effect=[_mock_resp(404), _mock_resp(404)])
+    resolved = await resolve_valid_release_url(
+        session,
+        "https://github.com/nginx/docker-nginx/releases/tag/v1.31.10-alpine",
+        image="nginx:alpine",
+        labels={"org.opencontainers.image.url": "https://hub.docker.com/_/nginx"},
+    )
+    assert resolved == "https://hub.docker.com/_/nginx"
+
+    # 2. v-prefixed 404, non-v-prefixed 200 -> returns non-v-prefixed URL
+    session.head = MagicMock(side_effect=[_mock_resp(404), _mock_resp(200)])
+    resolved = await resolve_valid_release_url(
+        session,
+        "https://github.com/cloudflare/cloudflared/releases/tag/v2026.12.0",
+        image="cloudflare/cloudflared:latest",
+    )
+    assert resolved == "https://github.com/cloudflare/cloudflared/releases/tag/2026.12.0"
+
+
+async def test_update_entity_async_install_pulls_then_deploys():
+    from unittest.mock import AsyncMock, patch
+
+    from komodo_api.types import UpdateStatus
+
+    coord = _coordinator()
+    coord.async_refresh = AsyncMock()
+    pull_upd = MagicMock()
+    pull_upd.status = UpdateStatus.COMPLETE
+    pull_upd.success = True
+    deploy_upd = MagicMock()
+    deploy_upd.status = UpdateStatus.COMPLETE
+    deploy_upd.success = True
+    coord.my_api.execute.pullStack = AsyncMock(return_value=pull_upd)
+    coord.my_api.execute.deployStack = AsyncMock(return_value=deploy_upd)
+
+    stack = MagicMock()
+    stack.id = "s1"
+    stack.name = "production-stack"
+    stack.info.server_id = "srv1"
+    stack.info.services = [
+        StackServiceWithUpdate(
+            service="cloudflared",
+            image="cloudflare/cloudflared:latest",
+            latest_image="cloudflare/cloudflared:latest",
+            update_available=True,
+        )
+    ]
+    coord.data.add_stacks([stack])
+
+    entity = KomodoUpdateEntity(
+        coordinator=coord,
+        item_id="entry_s1_cloudflared",
+        stack_id="s1",
+        stack_name="production-stack",
+        service_name="cloudflared",
+        device_info=MagicMock(),
+    )
+    entity.async_write_ha_state = MagicMock()
+
+    with patch("custom_components.komodo.update.wait_for_completion", AsyncMock()) as mock_wait:
+        await entity.async_install(version=None, backup=False)
+
+    coord.my_api.execute.pullStack.assert_awaited_once()
+    coord.my_api.execute.deployStack.assert_awaited_once()
+    assert mock_wait.await_count == 2
+    coord.async_refresh.assert_awaited_once()

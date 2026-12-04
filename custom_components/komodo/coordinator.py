@@ -9,6 +9,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from komodo_api.exceptions import KomodoException
 from komodo_api.lib import KomodoClient
@@ -28,7 +29,7 @@ from releaseprobe.registry import fetch_labels
 
 from .data.komodo_data import KomodoData
 from .data.service import KomodoService, KomodoUpdateInfo
-from .utils import derive_changelog_url
+from .utils import derive_changelog_url, resolve_valid_release_url, versions_match
 
 _LOGGER = logging.getLogger(__name__)
 _RELEASEPROBE_LOGGER = _LOGGER.getChild("releaseprobe")
@@ -222,15 +223,27 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                 version=update_info.new_version or update_info.current_version,
             )
 
+        if update_info.release_url:
+            update_info.release_url = await resolve_valid_release_url(
+                async_get_clientsession(self.hass),
+                update_info.release_url,
+                image=effective_img or service.image,
+                labels=labels,
+                stack_repo_link=stack_repo_link,
+            )
+
         # Ensure installed_version is never "0" if we know the container's version/tag
         if not update_info.current_version or update_info.current_version == "0":
             installed = service.installed_version
             if installed and installed != "0":
                 update_info.current_version = installed
 
-        # If new_version is still missing or identical to current_version while an update is pending
+        # If new_version is still missing or effectively identical to current_version
+        # while an update is pending (e.g. base image rebuild or variant suffix mismatch)
         if service.update_available and (
-            not update_info.new_version or update_info.new_version == update_info.current_version
+            not update_info.new_version
+            or update_info.new_version == update_info.current_version
+            or versions_match(update_info.current_version, update_info.new_version)
         ):
             if update_info.current_version and update_info.current_version != "0":
                 update_info.new_version = f"{update_info.current_version} (update available)"

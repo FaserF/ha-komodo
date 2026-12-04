@@ -12,13 +12,13 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from komodo_api.types import DeployStack, Update
+from komodo_api.types import DeployStack, PullStack, Update
 
 from .base import KomodoBase
 from .const import DOMAIN
 from .coordinator import KomodoCoordinator
 from .data.service import KomodoService
-from .utils import create_stack_device_info, wait_for_completion
+from .utils import create_stack_device_info, versions_match, wait_for_completion
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -66,6 +66,26 @@ class KomodoUpdateEntity(CoordinatorEntity[KomodoCoordinator], UpdateEntity):
         if not service:
             return False
         return bool(service.update_available)
+
+    def version_is_newer(self, latest_version: str, installed_version: str) -> bool:
+        """Return True if latest_version is newer than installed_version."""
+        if not self.has_update:
+            return False
+        if latest_version == "update available" or latest_version.endswith(" (update available)"):
+            return True
+        if versions_match(installed_version, latest_version):
+            return True
+        try:
+            if super().version_is_newer(latest_version, installed_version):
+                return True
+        except Exception:
+            _LOGGER.debug(
+                "Could not compare versions %s and %s for %s",
+                latest_version,
+                installed_version,
+                self._service_name,
+            )
+        return self.has_update
 
     def _update_attrs(self) -> None:
         """Update entity attributes from coordinator data."""
@@ -122,7 +142,20 @@ class KomodoUpdateEntity(CoordinatorEntity[KomodoCoordinator], UpdateEntity):
         self.async_write_ha_state()
 
         try:
-            # Add a timeout and robust execution block to prevent hanging UI
+            # Pull latest image first so stacks without auto_pull still update.
+            pull_update: Update = await asyncio.wait_for(
+                self.coordinator.my_api.execute.pullStack(
+                    PullStack(stack=self._stack_id, services=[self._service_name])
+                ),
+                timeout=30.0,
+            )
+            await wait_for_completion(
+                self.coordinator.my_api,
+                pull_update,
+                f"Pull of {self._stack_name}/{self._service_name}",
+            )
+
+            # Deploy the updated service.
             update: Update = await asyncio.wait_for(
                 self.coordinator.my_api.execute.deployStack(
                     DeployStack(stack=self._stack_id, services=[self._service_name])
