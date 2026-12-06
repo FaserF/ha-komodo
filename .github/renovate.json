@@ -1,0 +1,98 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommits",
+    ":automergePatch",
+    ":automergeMinor",
+    ":automergeDigest",
+    ":prHourlyLimitNone",
+    ":prConcurrentLimitNone"
+  ],
+  "timezone": "Europe/Berlin",
+  "schedule": [
+    "before 6am on monday"
+  ],
+  "assignees": [
+    "FaserF"
+  ],
+  "packageRules": [
+    {
+      "description": "Automatically merge all minor and patch updates once CI is green",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest"
+      ],
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true
+    },
+    {
+      "description": "Group GitHub Actions updates",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "groupName": "github-actions dependencies",
+      "automerge": true
+    },
+    {
+      "description": "Group Python dev / test dependencies",
+      "groupName": "python test & lint dependencies",
+      "automerge": true,
+      "matchPackageNames": [
+        "/pytest/",
+        "/ruff/",
+        "/mypy/",
+        "/coverage/"
+      ]
+    },
+    {
+      "description": "Group Home Assistant dependencies",
+      "groupName": "home-assistant dependencies",
+      "automerge": false,
+      "matchPackageNames": [
+        "/homeassistant/",
+        "/pytest-homeassistant-custom-component/"
+      ]
+    },
+    {
+      "description": "Avoid pinning Home Assistant manifest.json and test requirements (Hassfest & HA Core compatibility)",
+      "matchFileNames": [
+        "custom_components/*/manifest.json",
+        "requirements*.txt"
+      ],
+      "rangeStrategy": "widen"
+    },
+    {
+      "description": "Do not manage Home Assistant built-in aiohttp in manifest.json",
+      "matchFileNames": [
+        "custom_components/*/manifest.json"
+      ],
+      "matchPackageNames": [
+        "aiohttp"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Never auto-merge pre-release updates (alpha/beta/dev/next/canary/nightly); require manual review",
+      "matchNewValue": "/-(alpha|beta|dev|next|canary|nightly)(\\.?\\d+)?$/i",
+      "automerge": false,
+      "addLabels": [
+        "prerelease",
+        "needs-review"
+      ]
+    },
+    {
+      "description": "Never auto-merge Release Candidate (-rc*) updates; flag for manual testing",
+      "matchNewValue": "/-rc(\\.?\\d+)?$/i",
+      "automerge": false,
+      "addLabels": [
+        "rc",
+        "needs-review"
+      ]
+    }
+  ]
+}

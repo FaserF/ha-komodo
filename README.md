@@ -107,7 +107,6 @@ For every service the stack device additionally gets diagnostic sensors with the
 
 These sensors are **disabled by default**. Enable them for all containers at once per category (CPU, memory, network, disk I/O) with the **Enable container ... sensors** options (during setup, or later via **Configure** on the integration), or enable single sensors in the entity settings. They have no state class, so Home Assistant does not keep long-term statistics for them.
 
-
 ## Disclaimer
 
 This integration is an **independent, community-maintained project** and is **not affiliated with, endorsed by, or officially associated with the Komodo project** or its developers.
