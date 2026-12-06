@@ -1,5 +1,4 @@
 # Arrange servers into a mapping where the key is the name property
-from typing import List, Optional
 
 from komodo_api.types import (
     ListActionsResponse,
@@ -29,8 +28,8 @@ class KomodoData:
     builds: dict[str, KomodoBuild]
     procedures: dict[str, KomodoProcedure]
     actions: dict[str, KomodoAction]
-    alert_count: Optional[int]
-    alert_list: Optional[List[str]]
+    alert_count: int | None
+    alert_list: list[str] | None
 
     def __init__(self):
         self.servers = {}

@@ -1,4 +1,3 @@
-from typing import List
 
 from komodo_api.types import (
     ResourceListItem,
@@ -24,7 +23,7 @@ class KomodoStack:
     deployed_hash: str | None
     latest_hash: str | None
     services: dict[str, KomodoService]
-    alerts: List[str]
+    alerts: list[str]
 
     def __init__(self, item: ResourceListItem[StackListItem]):
         self.state = item.info.state

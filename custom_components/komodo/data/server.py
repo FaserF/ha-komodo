@@ -1,4 +1,3 @@
-from typing import Optional
 
 from komodo_api.types import (
     MinimalSystemStats,
@@ -18,12 +17,12 @@ class KomodoServer:
     stack_count: int
     service_count: int
     periphery_version: str | None
-    cpu_percent: Optional[float]
-    memory_used_gb: Optional[float]
-    memory_total_gb: Optional[float]
-    disk_used_gb: Optional[float]
-    disk_total_gb: Optional[float]
-    load_average_1m: Optional[float]
+    cpu_percent: float | None
+    memory_used_gb: float | None
+    memory_total_gb: float | None
+    disk_used_gb: float | None
+    disk_total_gb: float | None
+    load_average_1m: float | None
 
     is_unknown: bool
 
@@ -71,14 +70,14 @@ class KomodoServer:
             self.load_average_1m = stats.load_average.one
 
     @property
-    def memory_percent(self) -> Optional[float]:
+    def memory_percent(self) -> float | None:
         """Return the memory usage percentage, matching the Komodo UI (used/total)."""
         if not self.memory_total_gb or self.memory_used_gb is None:
             return None
         return self.memory_used_gb / self.memory_total_gb * 100
 
     @property
-    def memory_available_gb(self) -> Optional[float]:
+    def memory_available_gb(self) -> float | None:
         """Return the memory available for new processes (total - used).
 
         This is the complement of memory_percent, i.e. it includes
@@ -89,14 +88,14 @@ class KomodoServer:
         return self.memory_total_gb - self.memory_used_gb
 
     @property
-    def disk_percent(self) -> Optional[float]:
+    def disk_percent(self) -> float | None:
         """Return the disk usage percentage."""
         if not self.disk_total_gb or self.disk_used_gb is None:
             return None
         return self.disk_used_gb / self.disk_total_gb * 100
 
     @property
-    def disk_free_gb(self) -> Optional[float]:
+    def disk_free_gb(self) -> float | None:
         """Return the free disk space in GB."""
         if self.disk_total_gb is None or self.disk_used_gb is None:
             return None
