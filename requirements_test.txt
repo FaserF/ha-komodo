@@ -1,0 +1,5 @@
+komodo-api==2.3.3
+releaseprobe==1.0.0
+pytest
+pytest-asyncio
+pytest-homeassistant-custom-component
