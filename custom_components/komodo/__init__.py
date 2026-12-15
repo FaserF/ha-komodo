@@ -40,7 +40,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     try:
         await komodo.test_connection()
     except Exception as e:
-        _LOGGER.exception("Error setting up Komodo API: {e}")
+        _LOGGER.exception("Error setting up Komodo API: %s", e)
         await komodo.close()
         raise ConfigEntryNotReady from e
 
