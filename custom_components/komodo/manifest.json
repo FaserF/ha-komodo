@@ -9,6 +9,9 @@
     "@dkarv"
   ],
   "config_flow": true,
+  "connectivity": [
+    "network"
+  ],
   "dependencies": [],
   "documentation": "https://github.com/dkarv/ha-komodo/blob/main/README.md",
   "homekit": {},
