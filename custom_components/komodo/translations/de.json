@@ -27,6 +27,9 @@
           "privacy_accepted": "Ich habe die Datenverarbeitung verstanden und akzeptiere sie"
         }
       }
+    },
+    "progress": {
+      "connecting": "Verbindung wird hergestellt und Konfiguration wird geprüft..."
     }
   },
   "entity": {

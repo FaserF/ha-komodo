@@ -27,6 +27,9 @@
           "privacy_accepted": "I understand and accept this data processing"
         }
       }
+    },
+    "progress": {
+      "connecting": "Connecting and validating configuration..."
     }
   },
   "entity": {
