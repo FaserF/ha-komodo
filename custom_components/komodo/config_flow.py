@@ -12,6 +12,7 @@ from komodo_api.exceptions import KomodoException
 from komodo_api.lib import ApiKeyInitOptions, KomodoClient
 from komodo_api.types import GetVersion
 
+from .config_flow_base import BaseConfigFlow, BaseOptionsFlow
 from .const import (
     CONF_API_KEY,
     CONF_API_SECRET,
@@ -61,7 +62,7 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
     return {"host": fixed_host, "title": "Komodo"}
 
 
-class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
+class ConfigFlow(BaseConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
     """Handle a config flow for Komodo."""
 
     VERSION = 1
@@ -83,7 +84,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: ignore[call
                 data = dict(user_input)
                 data[CONF_HOST] = info["host"]
                 options = {category: data.pop(category, False) for category in CONTAINER_CATEGORIES}
-                return self.async_create_entry(
+                return await self.async_finish_with_privacy(
                     title=info["title"],
                     data=data,
                     options=options,
@@ -149,7 +150,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: ignore[call
         )
 
 
-class OptionsFlowHandler(config_entries.OptionsFlow):
+class OptionsFlowHandler(BaseOptionsFlow):
     """Handle Komodo options."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

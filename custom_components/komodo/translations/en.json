@@ -1,153 +1,161 @@
 {
-    "config": {
-        "abort": {
-            "already_configured": "Device is already configured"
-        },
-        "error": {
-            "cannot_connect": "Failed to connect",
-            "invalid_auth": "Invalid authentication",
-            "unknown": "Unexpected error"
-        },
-        "step": {
-            "user": {
-                "data": {
-                    "code": "User-Code",
-                    "host": "Host",
-                    "container_cpu": "Enable container CPU sensors",
-                    "container_memory": "Enable container memory sensors",
-                    "container_network": "Enable container network sensors",
-                    "container_disk": "Enable container disk I/O sensors"
-                }
-            }
-        }
+  "config": {
+    "abort": {
+      "already_configured": "Device is already configured"
     },
-    "entity": {
-        "binary_sensor": {},
-        "sensor": {
-            "server_state": {
-                "name": "Server State"
-            },
-            "stack_state": {
-                "name": "Stack State"
-            },
-            "build_state": {
-                "name": "Build State"
-            },
-            "procedure_state": {
-                "name": "Procedure State"
-            },
-            "action_state": {
-                "name": "Action State"
-            },
-            "alert_count": {
-                "name": "Alert Count"
-            },
-            "alert_list": {
-                "name": "Alerts"
-            },
-            "stack_count": {
-                "name": "Stack Count"
-            },
-            "service_count": {
-                "name": "Service Count"
-            },
-            "cpu_usage": {
-                "name": "CPU Usage"
-            },
-            "memory_usage": {
-                "name": "Memory Usage"
-            },
-            "disk_usage": {
-                "name": "Disk Usage"
-            },
-            "memory_total": {
-                "name": "Memory Total"
-            },
-            "memory_free": {
-                "name": "Memory Free"
-            },
-            "disk_total": {
-                "name": "Disk Total"
-            },
-            "disk_free": {
-                "name": "Disk Free"
-            },
-            "load_1m": {
-                "name": "Load Average (1m)"
-            },
-            "container_cpu_usage": {
-                "name": "{service} CPU Usage"
-            },
-            "container_memory_used": {
-                "name": "{service} Memory"
-            },
-            "container_network_rx": {
-                "name": "{service} Network Received"
-            },
-            "container_network_tx": {
-                "name": "{service} Network Sent"
-            },
-            "container_block_read": {
-                "name": "{service} Disk Read"
-            },
-            "container_block_write": {
-                "name": "{service} Disk Written"
-            }
-        },
-        "switch": {
-            "service": {
-                "name": "Service Status"
-            }
-        }
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "Invalid authentication",
+      "unknown": "Unexpected error",
+      "privacy_required": "Please confirm the data processing notice to continue."
     },
-    "services": {
-        "prune_docker": {
-            "name": "Prune Docker resources",
-            "description": "Prune dangling images, stopped containers, buildx cache, or system resources on a Komodo server.",
-            "fields": {
-                "server": {
-                    "name": "Server",
-                    "description": "The Komodo server name or ID to prune (leave empty to prune all connected servers)."
-                },
-                "prune_type": {
-                    "name": "Prune type",
-                    "description": "Type of Docker resources to prune (system, images, containers, volumes, buildx)."
-                }
-            }
-        },
-        "restart_all_containers": {
-            "name": "Restart all containers",
-            "description": "Gracefully restart all running Docker containers on a specific Komodo server.",
-            "fields": {
-                "server": {
-                    "name": "Server",
-                    "description": "The Komodo server name or ID."
-                }
-            }
-        },
-        "global_auto_update": {
-            "name": "Global auto update",
-            "description": "Trigger a global auto-update batch across all stacks and deployments in Komodo.",
-            "fields": {
-                "skip_auto_update": {
-                    "name": "Skip auto-update flag check",
-                    "description": "Whether to force update resources regardless of their auto-update configuration."
-                }
-            }
+    "step": {
+      "user": {
+        "data": {
+          "code": "User-Code",
+          "host": "Host",
+          "container_cpu": "Enable container CPU sensors",
+          "container_memory": "Enable container memory sensors",
+          "container_network": "Enable container network sensors",
+          "container_disk": "Enable container disk I/O sensors"
         }
-    },
-    "options": {
-        "step": {
-            "init": {
-                "title": "Container sensors",
-                "description": "Enables the diagnostic sensors of all containers, per category. They can also be enabled one by one in the entity settings.",
-                "data": {
-                    "container_cpu": "Enable container CPU sensors",
-                    "container_memory": "Enable container memory sensors",
-                    "container_network": "Enable container network sensors",
-                    "container_disk": "Enable container disk I/O sensors"
-                }
-            }
+      },
+      "privacy": {
+        "title": "Data Processing & Privacy",
+        "description": "**{integration_name}** — Transparency Summary:\n\n- **Data processed:** {data_scope}\n- **Destination:** {destination}\n- **Update frequency:** {frequency}\n- **Local storage:** {storage}",
+        "data": {
+          "privacy_accepted": "I understand and accept this data processing"
         }
+      }
     }
+  },
+  "entity": {
+    "binary_sensor": {},
+    "sensor": {
+      "server_state": {
+        "name": "Server State"
+      },
+      "stack_state": {
+        "name": "Stack State"
+      },
+      "build_state": {
+        "name": "Build State"
+      },
+      "procedure_state": {
+        "name": "Procedure State"
+      },
+      "action_state": {
+        "name": "Action State"
+      },
+      "alert_count": {
+        "name": "Alert Count"
+      },
+      "alert_list": {
+        "name": "Alerts"
+      },
+      "stack_count": {
+        "name": "Stack Count"
+      },
+      "service_count": {
+        "name": "Service Count"
+      },
+      "cpu_usage": {
+        "name": "CPU Usage"
+      },
+      "memory_usage": {
+        "name": "Memory Usage"
+      },
+      "disk_usage": {
+        "name": "Disk Usage"
+      },
+      "memory_total": {
+        "name": "Memory Total"
+      },
+      "memory_free": {
+        "name": "Memory Free"
+      },
+      "disk_total": {
+        "name": "Disk Total"
+      },
+      "disk_free": {
+        "name": "Disk Free"
+      },
+      "load_1m": {
+        "name": "Load Average (1m)"
+      },
+      "container_cpu_usage": {
+        "name": "{service} CPU Usage"
+      },
+      "container_memory_used": {
+        "name": "{service} Memory"
+      },
+      "container_network_rx": {
+        "name": "{service} Network Received"
+      },
+      "container_network_tx": {
+        "name": "{service} Network Sent"
+      },
+      "container_block_read": {
+        "name": "{service} Disk Read"
+      },
+      "container_block_write": {
+        "name": "{service} Disk Written"
+      }
+    },
+    "switch": {
+      "service": {
+        "name": "Service Status"
+      }
+    }
+  },
+  "services": {
+    "prune_docker": {
+      "name": "Prune Docker resources",
+      "description": "Prune dangling images, stopped containers, buildx cache, or system resources on a Komodo server.",
+      "fields": {
+        "server": {
+          "name": "Server",
+          "description": "The Komodo server name or ID to prune (leave empty to prune all connected servers)."
+        },
+        "prune_type": {
+          "name": "Prune type",
+          "description": "Type of Docker resources to prune (system, images, containers, volumes, buildx)."
+        }
+      }
+    },
+    "restart_all_containers": {
+      "name": "Restart all containers",
+      "description": "Gracefully restart all running Docker containers on a specific Komodo server.",
+      "fields": {
+        "server": {
+          "name": "Server",
+          "description": "The Komodo server name or ID."
+        }
+      }
+    },
+    "global_auto_update": {
+      "name": "Global auto update",
+      "description": "Trigger a global auto-update batch across all stacks and deployments in Komodo.",
+      "fields": {
+        "skip_auto_update": {
+          "name": "Skip auto-update flag check",
+          "description": "Whether to force update resources regardless of their auto-update configuration."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Container sensors",
+        "description": "Enables the diagnostic sensors of all containers, per category. They can also be enabled one by one in the entity settings.",
+        "data": {
+          "container_cpu": "Enable container CPU sensors",
+          "container_memory": "Enable container memory sensors",
+          "container_network": "Enable container network sensors",
+          "container_disk": "Enable container disk I/O sensors"
+        }
+      }
+    }
+  }
 }

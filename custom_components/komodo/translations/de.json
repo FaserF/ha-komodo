@@ -1,108 +1,116 @@
 {
-    "config": {
-        "abort": {
-            "already_configured": "Gerät ist schon konfiguriert"
-        },
-        "error": {
-            "cannot_connect": "Verbindungsproblem",
-            "invalid_auth": "Falsche Zugangsdaten",
-            "unknown": "Unerwarteter Fehler"
-        },
-        "step": {
-            "user": {
-                "data": {
-                    "code": "User-Code",
-                    "host": "Host",
-                    "container_cpu": "Container-CPU-Sensoren aktivieren",
-                    "container_memory": "Container-Arbeitsspeicher-Sensoren aktivieren",
-                    "container_network": "Container-Netzwerk-Sensoren aktivieren",
-                    "container_disk": "Container-Festplatten-I/O-Sensoren aktivieren"
-                }
-            }
-        }
+  "config": {
+    "abort": {
+      "already_configured": "Gerät ist schon konfiguriert"
     },
-    "entity": {
-        "binary_sensor": {},
-        "sensor": {
-            "server_state": {
-                "name": "Server Status"
-            },
-            "stack_state": {
-                "name": "Stack Status"
-            },
-            "alert_count": {
-                "name": "Alarm Anzahl"
-            },
-            "alert_list": {
-                "name": "Alarme"
-            },
-            "stack_count": {
-                "name": "Stack Anzahl"
-            },
-            "service_count": {
-                "name": "Dienst Anzahl"
-            },
-            "cpu_usage": {
-                "name": "CPU Auslastung"
-            },
-            "memory_usage": {
-                "name": "Arbeitsspeicher Auslastung"
-            },
-            "disk_usage": {
-                "name": "Speicherplatz Auslastung"
-            },
-            "memory_total": {
-                "name": "Arbeitsspeicher Gesamt"
-            },
-            "memory_free": {
-                "name": "Arbeitsspeicher Frei"
-            },
-            "disk_total": {
-                "name": "Speicherplatz Gesamt"
-            },
-            "disk_free": {
-                "name": "Speicherplatz Frei"
-            },
-            "load_1m": {
-                "name": "Systemlast (1m)"
-            },
-            "container_cpu_usage": {
-                "name": "{service} CPU Auslastung"
-            },
-            "container_memory_used": {
-                "name": "{service} Arbeitsspeicher"
-            },
-            "container_network_rx": {
-                "name": "{service} Netzwerk Empfangen"
-            },
-            "container_network_tx": {
-                "name": "{service} Netzwerk Gesendet"
-            },
-            "container_block_read": {
-                "name": "{service} Festplatte Gelesen"
-            },
-            "container_block_write": {
-                "name": "{service} Festplatte Geschrieben"
-            }
-        },
-        "switch": {
-            "service": {
-                "name": "Dienst Status"
-            }
-        }
+    "error": {
+      "cannot_connect": "Verbindungsproblem",
+      "invalid_auth": "Falsche Zugangsdaten",
+      "unknown": "Unerwarteter Fehler",
+      "privacy_required": "Bitte bestätige den Datenschutzhinweis, um fortzufahren."
     },
-    "options": {
-        "step": {
-            "init": {
-                "title": "Container-Sensoren",
-                "description": "Aktiviert die Diagnose-Sensoren aller Container, je Kategorie. Sie können auch einzeln in den Entitätseinstellungen aktiviert werden.",
-                "data": {
-                    "container_cpu": "Container-CPU-Sensoren aktivieren",
-                    "container_memory": "Container-Arbeitsspeicher-Sensoren aktivieren",
-                    "container_network": "Container-Netzwerk-Sensoren aktivieren",
-                    "container_disk": "Container-Festplatten-I/O-Sensoren aktivieren"
-                }
-            }
+    "step": {
+      "user": {
+        "data": {
+          "code": "User-Code",
+          "host": "Host",
+          "container_cpu": "Container-CPU-Sensoren aktivieren",
+          "container_memory": "Container-Arbeitsspeicher-Sensoren aktivieren",
+          "container_network": "Container-Netzwerk-Sensoren aktivieren",
+          "container_disk": "Container-Festplatten-I/O-Sensoren aktivieren"
         }
+      },
+      "privacy": {
+        "title": "Datenverarbeitung & Datenschutz",
+        "description": "**{integration_name}** — Transparenz-Übersicht:\n\n- **Verarbeitete Daten:** {data_scope}\n- **Ziel:** {destination}\n- **Aktualisierung:** {frequency}\n- **Lokale Speicherung:** {storage}",
+        "data": {
+          "privacy_accepted": "Ich habe die Datenverarbeitung verstanden und akzeptiere sie"
+        }
+      }
     }
+  },
+  "entity": {
+    "binary_sensor": {},
+    "sensor": {
+      "server_state": {
+        "name": "Server Status"
+      },
+      "stack_state": {
+        "name": "Stack Status"
+      },
+      "alert_count": {
+        "name": "Alarm Anzahl"
+      },
+      "alert_list": {
+        "name": "Alarme"
+      },
+      "stack_count": {
+        "name": "Stack Anzahl"
+      },
+      "service_count": {
+        "name": "Dienst Anzahl"
+      },
+      "cpu_usage": {
+        "name": "CPU Auslastung"
+      },
+      "memory_usage": {
+        "name": "Arbeitsspeicher Auslastung"
+      },
+      "disk_usage": {
+        "name": "Speicherplatz Auslastung"
+      },
+      "memory_total": {
+        "name": "Arbeitsspeicher Gesamt"
+      },
+      "memory_free": {
+        "name": "Arbeitsspeicher Frei"
+      },
+      "disk_total": {
+        "name": "Speicherplatz Gesamt"
+      },
+      "disk_free": {
+        "name": "Speicherplatz Frei"
+      },
+      "load_1m": {
+        "name": "Systemlast (1m)"
+      },
+      "container_cpu_usage": {
+        "name": "{service} CPU Auslastung"
+      },
+      "container_memory_used": {
+        "name": "{service} Arbeitsspeicher"
+      },
+      "container_network_rx": {
+        "name": "{service} Netzwerk Empfangen"
+      },
+      "container_network_tx": {
+        "name": "{service} Netzwerk Gesendet"
+      },
+      "container_block_read": {
+        "name": "{service} Festplatte Gelesen"
+      },
+      "container_block_write": {
+        "name": "{service} Festplatte Geschrieben"
+      }
+    },
+    "switch": {
+      "service": {
+        "name": "Dienst Status"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Container-Sensoren",
+        "description": "Aktiviert die Diagnose-Sensoren aller Container, je Kategorie. Sie können auch einzeln in den Entitätseinstellungen aktiviert werden.",
+        "data": {
+          "container_cpu": "Container-CPU-Sensoren aktivieren",
+          "container_memory": "Container-Arbeitsspeicher-Sensoren aktivieren",
+          "container_network": "Container-Netzwerk-Sensoren aktivieren",
+          "container_disk": "Container-Festplatten-I/O-Sensoren aktivieren"
+        }
+      }
+    }
+  }
 }
