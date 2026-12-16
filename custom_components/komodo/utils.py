@@ -71,7 +71,7 @@ def create_stack_device_info(
         if not _SUPPORTS_VIA_DEVICE_ID:
             cast(Any, device_info)["via_device"] = (DOMAIN, stack.server_id)
         elif (server_device_id := server_device_ids.get(stack.server_id)) is not None:
-            device_info["via_device_id"] = server_device_id
+            device_info.via_device_id = server_device_id
     return device_info
 
 
