@@ -119,7 +119,9 @@ def version_is_newer(
     if norm_latest.lower() == norm_installed.lower():
         return bool(has_update_hint)
 
-    if norm_latest.lower() in MUTABLE_BRANCH_TAGS or latest_version.endswith(" (update available)"):
+    if norm_latest.lower() in MUTABLE_BRANCH_TAGS or latest_version.endswith(
+        " (update available)"
+    ):
         return True if has_update_hint is None else has_update_hint
 
     if AwesomeVersion is not None:
@@ -168,7 +170,10 @@ def format_fallback_release_notes(
         return None
     inst = installed_version or "unknown"
     lat = latest_version or "unknown"
-    return f"### {title} `{inst}` → `{lat}`\n\n[View Changelog / Release Notes]({release_url})"
+    return (
+        f"### {title} `{inst}` → `{lat}`\n\n"
+        f"[View Changelog / Release Notes]({release_url})"
+    )
 
 
 async def async_fetch_github_release(
@@ -199,25 +204,30 @@ async def async_fetch_github_release(
             headers=headers,
             timeout=aiohttp.ClientTimeout(total=timeout_seconds),
         ) as resp:
+            headers_map = getattr(resp, "headers", None) or {}
             if resp.status == 304:
                 cache.fetched_at = now
                 return cache
             if resp.status in (403, 429):
-                reset_hdr = resp.headers.get("X-RateLimit-Reset")
+                reset_hdr = headers_map.get("X-RateLimit-Reset")
                 wait_sec = 3600.0
-                if reset_hdr and reset_hdr.isdigit():
+                if reset_hdr and str(reset_hdr).isdigit():
                     wait_sec = max(60.0, float(int(reset_hdr) - int(time.time())))
                 cache.rate_limited_until = now + min(wait_sec, 7200.0)
-                _LOGGER.debug("GitHub API rate limit (%s) for %s", resp.status, owner_repo)
+                _LOGGER.debug(
+                    "GitHub API rate limit (%s) for %s", resp.status, owner_repo
+                )
                 return cache
             if resp.status != 200:
                 cache.fetched_at = now
-                _LOGGER.debug("GitHub API returned HTTP %s for %s", resp.status, owner_repo)
+                _LOGGER.debug(
+                    "GitHub API returned HTTP %s for %s", resp.status, owner_repo
+                )
                 return cache
 
             data: dict[str, Any] = await resp.json()
             cache.fetched_at = now
-            cache.etag = resp.headers.get("ETag") or cache.etag
+            cache.etag = headers_map.get("ETag") or cache.etag
             if tag := data.get("tag_name"):
                 cache.latest_version = str(tag).strip()
             if html_url := data.get("html_url"):
@@ -227,7 +237,9 @@ async def async_fetch_github_release(
                     cache.release_notes = body
                     cache.release_summary = extract_release_summary(body)
     except (TimeoutError, aiohttp.ClientError) as err:
-        _LOGGER.debug("Network error fetching GitHub release for %s: %s", owner_repo, err)
+        _LOGGER.debug(
+            "Network error fetching GitHub release for %s: %s", owner_repo, err
+        )
     except Exception:
         _LOGGER.exception("Unexpected error fetching GitHub release for %s", owner_repo)
 
@@ -239,7 +251,9 @@ class FaserFUpdateEntityMixin:
 
     def version_is_newer(self, latest_version: str, installed_version: str) -> bool:
         """Return True if latest_version is newer than installed_version."""
-        hint = getattr(self, "has_update", None)
+        # Do NOT read self.has_update here: HA's UpdateEntity.has_update property
+        # calls self.version_is_newer(), which would cause infinite recursion.
+        hint = getattr(self, "_update_available_hint", None)
         return version_is_newer(
             latest_version,
             installed_version,
