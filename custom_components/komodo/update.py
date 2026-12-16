@@ -18,12 +18,16 @@ from .base import KomodoBase
 from .const import DOMAIN
 from .coordinator import KomodoCoordinator
 from .data.service import KomodoService
+from .update_base import FaserFUpdateEntityMixin
+from .update_base import version_is_newer as base_version_is_newer
 from .utils import create_stack_device_info, versions_match, wait_for_completion
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class KomodoUpdateEntity(CoordinatorEntity[KomodoCoordinator], UpdateEntity):
+class KomodoUpdateEntity(
+    FaserFUpdateEntityMixin, CoordinatorEntity[KomodoCoordinator], UpdateEntity
+):
     """Update entity for a service in a stack."""
 
     _attr_supported_features = UpdateEntityFeature.INSTALL | UpdateEntityFeature.RELEASE_NOTES
@@ -71,21 +75,11 @@ class KomodoUpdateEntity(CoordinatorEntity[KomodoCoordinator], UpdateEntity):
         """Return True if latest_version is newer than installed_version."""
         if not self.has_update:
             return False
-        if latest_version == "update available" or latest_version.endswith(" (update available)"):
-            return True
         if versions_match(installed_version, latest_version):
             return True
-        try:
-            if super().version_is_newer(latest_version, installed_version):
-                return True
-        except Exception:
-            _LOGGER.debug(
-                "Could not compare versions %s and %s for %s",
-                latest_version,
-                installed_version,
-                self._service_name,
-            )
-        return self.has_update
+        return base_version_is_newer(
+            latest_version, installed_version, has_update_hint=self.has_update
+        )
 
     def _update_attrs(self) -> None:
         """Update entity attributes from coordinator data."""
