@@ -145,6 +145,54 @@
           "description": "Whether to force update resources regardless of their auto-update configuration."
         }
       }
+    },
+    "run_procedure": {
+      "name": "Run procedure",
+      "description": "Execute a Komodo procedure runbook by name or ID.",
+      "fields": {
+        "procedure": {
+          "name": "Procedure",
+          "description": "The Komodo procedure name or ID."
+        }
+      }
+    },
+    "run_action": {
+      "name": "Run action",
+      "description": "Execute a Komodo custom action by name or ID.",
+      "fields": {
+        "action": {
+          "name": "Action",
+          "description": "The Komodo action name or ID."
+        }
+      }
+    },
+    "backup_core_database": {
+      "name": "Backup core database",
+      "description": "Trigger an immediate Komodo Core database backup."
+    },
+    "rotate_all_server_keys": {
+      "name": "Rotate all server keys",
+      "description": "Rotate periphery keys across all connected Komodo servers."
+    },
+    "pull_stack": {
+      "name": "Pull stack",
+      "description": "Pull updated container images for a Komodo stack by name or ID.",
+      "fields": {
+        "stack": {
+          "name": "Stack",
+          "description": "The Komodo stack name or ID."
+        }
+      }
+    },
+    "deploy_stack": {
+      "name": "Deploy stack",
+      "description": "Deploy or redeploy a Komodo stack by name or ID.",
+      "fields": {
+        "stack": {
+          "name": "Stack",
+          "description": "The Komodo stack name or ID."
+        }
+      }
     }
   },
   "options": {

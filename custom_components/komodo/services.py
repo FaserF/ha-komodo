@@ -5,13 +5,19 @@ import logging
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from komodo_api.types import (
+    BackupCoreDatabase,
+    DeployStack,
     GlobalAutoUpdate,
     PruneBuildx,
     PruneContainers,
     PruneImages,
     PruneSystem,
     PruneVolumes,
+    PullStack,
     RestartAllContainers,
+    RotateAllServerKeys,
+    RunAction,
+    RunProcedure,
 )
 
 from .base import KomodoBase
@@ -23,6 +29,12 @@ _LOGGER = logging.getLogger(__name__)
 SERVICE_PRUNE_DOCKER = "prune_docker"
 SERVICE_RESTART_ALL_CONTAINERS = "restart_all_containers"
 SERVICE_GLOBAL_AUTO_UPDATE = "global_auto_update"
+SERVICE_RUN_PROCEDURE = "run_procedure"
+SERVICE_RUN_ACTION = "run_action"
+SERVICE_BACKUP_CORE_DATABASE = "backup_core_database"
+SERVICE_ROTATE_ALL_SERVER_KEYS = "rotate_all_server_keys"
+SERVICE_PULL_STACK = "pull_stack"
+SERVICE_DEPLOY_STACK = "deploy_stack"
 
 
 def _get_komodo_instances(hass: HomeAssistant) -> list[KomodoBase]:
@@ -32,15 +44,28 @@ def _get_komodo_instances(hass: HomeAssistant) -> list[KomodoBase]:
     return [inst for inst in hass.data[DOMAIN].values() if isinstance(inst, KomodoBase)]
 
 
+def _resolve_resource_id(mapping: dict | None, target: str) -> str:
+    """Resolve a Komodo resource ID from an exact ID or case-insensitive name."""
+    if not mapping:
+        return target
+    if target in mapping:
+        return target
+    target_lower = target.strip().lower()
+    for item in mapping.values():
+        name = getattr(item, "name", None)
+        if isinstance(name, str) and name.strip().lower() == target_lower:
+            return getattr(item, "id", target)
+    return target
+
+
 def _resolve_server_id(komodo: KomodoBase, target: str) -> str:
     """Resolve server ID from server name or ID."""
-    if komodo.coordinator and komodo.coordinator.data and komodo.coordinator.data.servers:
-        if target in komodo.coordinator.data.servers:
-            return target
-        for srv in komodo.coordinator.data.servers.values():
-            if srv.name == target:
-                return srv.id
-    return target
+    servers = (
+        komodo.coordinator.data.servers
+        if komodo.coordinator and komodo.coordinator.data
+        else None
+    )
+    return _resolve_resource_id(servers, target)
 
 
 async def async_setup_services(hass: HomeAssistant) -> None:
@@ -122,16 +147,111 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             if komodo.coordinator:
                 await komodo.coordinator.async_request_refresh()
 
-    if not hass.services.has_service(DOMAIN, SERVICE_PRUNE_DOCKER):
-        hass.services.async_register(DOMAIN, SERVICE_PRUNE_DOCKER, handle_prune_docker)
+    async def handle_run_procedure(call: ServiceCall) -> None:
+        """Handle run procedure service call."""
+        instances = _get_komodo_instances(hass)
+        if not instances:
+            raise HomeAssistantError("No active Komodo instances found.")
+        target = call.data.get("procedure")
+        if not target:
+            raise HomeAssistantError("A target procedure must be specified.")
+        for komodo in instances:
+            procs = (
+                komodo.coordinator.data.procedures
+                if komodo.coordinator and komodo.coordinator.data
+                else None
+            )
+            proc_id = _resolve_resource_id(procs, str(target))
+            _LOGGER.info("Running procedure %s", proc_id)
+            update = await komodo.api.execute.runProcedure(RunProcedure(procedure=proc_id))
+            await wait_for_completion(komodo.api, update, f"Procedure {proc_id}")
+            if komodo.coordinator:
+                await komodo.coordinator.async_request_refresh()
 
-    if not hass.services.has_service(DOMAIN, SERVICE_RESTART_ALL_CONTAINERS):
-        hass.services.async_register(
-            DOMAIN, SERVICE_RESTART_ALL_CONTAINERS, handle_restart_all_containers
-        )
+    async def handle_run_action(call: ServiceCall) -> None:
+        """Handle run action service call."""
+        instances = _get_komodo_instances(hass)
+        if not instances:
+            raise HomeAssistantError("No active Komodo instances found.")
+        target = call.data.get("action")
+        if not target:
+            raise HomeAssistantError("A target action must be specified.")
+        for komodo in instances:
+            actions = (
+                komodo.coordinator.data.actions
+                if komodo.coordinator and komodo.coordinator.data
+                else None
+            )
+            action_id = _resolve_resource_id(actions, str(target))
+            _LOGGER.info("Running action %s", action_id)
+            update = await komodo.api.execute.runAction(RunAction(action=action_id))
+            await wait_for_completion(komodo.api, update, f"Action {action_id}")
+            if komodo.coordinator:
+                await komodo.coordinator.async_request_refresh()
 
-    if not hass.services.has_service(DOMAIN, SERVICE_GLOBAL_AUTO_UPDATE):
-        hass.services.async_register(DOMAIN, SERVICE_GLOBAL_AUTO_UPDATE, handle_global_auto_update)
+    async def handle_backup_core_database(call: ServiceCall) -> None:
+        """Handle backup core database service call."""
+        instances = _get_komodo_instances(hass)
+        if not instances:
+            raise HomeAssistantError("No active Komodo instances found.")
+        for komodo in instances:
+            _LOGGER.info("Triggering Komodo core database backup")
+            update = await komodo.api.execute.backupCoreDatabase(BackupCoreDatabase())
+            await wait_for_completion(komodo.api, update, "Backup core database")
+
+    async def handle_rotate_all_server_keys(call: ServiceCall) -> None:
+        """Handle rotate all server keys service call."""
+        instances = _get_komodo_instances(hass)
+        if not instances:
+            raise HomeAssistantError("No active Komodo instances found.")
+        for komodo in instances:
+            _LOGGER.info("Rotating all Komodo server keys")
+            update = await komodo.api.execute.rotateAllServerKeys(RotateAllServerKeys())
+            await wait_for_completion(komodo.api, update, "Rotate all server keys")
+
+    async def _handle_stack_op(call: ServiceCall, op_name: str, api_fn_name: str, req_cls) -> None:
+        """Shared helper for stack pull and deploy operations."""
+        instances = _get_komodo_instances(hass)
+        if not instances:
+            raise HomeAssistantError("No active Komodo instances found.")
+        target = call.data.get("stack")
+        if not target:
+            raise HomeAssistantError("A target stack must be specified.")
+        for komodo in instances:
+            stacks = (
+                komodo.coordinator.data.stacks
+                if komodo.coordinator and komodo.coordinator.data
+                else None
+            )
+            stack_id = _resolve_resource_id(stacks, str(target))
+            _LOGGER.info("%s stack %s", op_name, stack_id)
+            update = await getattr(komodo.api.execute, api_fn_name)(req_cls(stack=stack_id))
+            await wait_for_completion(komodo.api, update, f"{op_name} stack {stack_id}")
+            if komodo.coordinator:
+                await komodo.coordinator.async_request_refresh()
+
+    async def handle_pull_stack(call: ServiceCall) -> None:
+        """Handle pull stack service call."""
+        await _handle_stack_op(call, "Pull", "pullStack", PullStack)
+
+    async def handle_deploy_stack(call: ServiceCall) -> None:
+        """Handle deploy stack service call."""
+        await _handle_stack_op(call, "Deploy", "deployStack", DeployStack)
+
+    service_handlers = {
+        SERVICE_PRUNE_DOCKER: handle_prune_docker,
+        SERVICE_RESTART_ALL_CONTAINERS: handle_restart_all_containers,
+        SERVICE_GLOBAL_AUTO_UPDATE: handle_global_auto_update,
+        SERVICE_RUN_PROCEDURE: handle_run_procedure,
+        SERVICE_RUN_ACTION: handle_run_action,
+        SERVICE_BACKUP_CORE_DATABASE: handle_backup_core_database,
+        SERVICE_ROTATE_ALL_SERVER_KEYS: handle_rotate_all_server_keys,
+        SERVICE_PULL_STACK: handle_pull_stack,
+        SERVICE_DEPLOY_STACK: handle_deploy_stack,
+    }
+    for service_name, handler in service_handlers.items():
+        if not hass.services.has_service(DOMAIN, service_name):
+            hass.services.async_register(DOMAIN, service_name, handler)
 
 
 async def async_unload_services(hass: HomeAssistant) -> None:
@@ -143,6 +263,12 @@ async def async_unload_services(hass: HomeAssistant) -> None:
         SERVICE_PRUNE_DOCKER,
         SERVICE_RESTART_ALL_CONTAINERS,
         SERVICE_GLOBAL_AUTO_UPDATE,
+        SERVICE_RUN_PROCEDURE,
+        SERVICE_RUN_ACTION,
+        SERVICE_BACKUP_CORE_DATABASE,
+        SERVICE_ROTATE_ALL_SERVER_KEYS,
+        SERVICE_PULL_STACK,
+        SERVICE_DEPLOY_STACK,
     ):
         if hass.services.has_service(DOMAIN, service):
             hass.services.async_remove(DOMAIN, service)

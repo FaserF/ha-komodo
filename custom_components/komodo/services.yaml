@@ -52,3 +52,59 @@ global_auto_update:
       default: false
       selector:
         boolean:
+
+run_procedure:
+  name: Run Procedure
+  description: Execute a Komodo procedure runbook by name or ID.
+  fields:
+    procedure:
+      name: Procedure
+      description: The Komodo procedure name or ID.
+      required: true
+      example: "Backup Core Database"
+      selector:
+        text:
+
+run_action:
+  name: Run Action
+  description: Execute a Komodo custom action by name or ID.
+  fields:
+    action:
+      name: Action
+      description: The Komodo action name or ID.
+      required: true
+      example: "Daily Host Maintenance"
+      selector:
+        text:
+
+backup_core_database:
+  name: Backup Core Database
+  description: Trigger an immediate Komodo Core database backup.
+
+rotate_all_server_keys:
+  name: Rotate All Server Keys
+  description: Rotate periphery keys across all connected Komodo servers.
+
+pull_stack:
+  name: Pull Stack
+  description: Pull updated container images for a Komodo stack by name or ID.
+  fields:
+    stack:
+      name: Stack
+      description: The Komodo stack name or ID.
+      required: true
+      example: "jarvis"
+      selector:
+        text:
+
+deploy_stack:
+  name: Deploy Stack
+  description: Deploy or redeploy a Komodo stack by name or ID.
+  fields:
+    stack:
+      name: Stack
+      description: The Komodo stack name or ID.
+      required: true
+      example: "jarvis"
+      selector:
+        text:
