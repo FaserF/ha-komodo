@@ -33,6 +33,7 @@ from .utils import derive_changelog_url, resolve_valid_release_url, versions_mat
 
 _LOGGER = logging.getLogger(__name__)
 _RELEASEPROBE_LOGGER = _LOGGER.getChild("releaseprobe")
+_RELEASEPROBE_LOGGER.setLevel(logging.ERROR)
 
 
 class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
