@@ -30,7 +30,7 @@ def create_stack_sensors(
             stk = data.get_stack(sid)
             if stk and stk.alerts:
                 return ", ".join(stk.alerts)
-            return ""
+            return "none"
 
         sensors.append(
             KomodoOptionSensor(

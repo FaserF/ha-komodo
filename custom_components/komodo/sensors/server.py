@@ -40,7 +40,7 @@ def create_server_sensors(
             srv = data.get_server(sid)
             if srv.alerts:
                 return ", ".join(srv.alerts)
-            return ""
+            return "none"
 
         sensors.append(
             KomodoOptionSensor(
