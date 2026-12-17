@@ -21,6 +21,7 @@ from .const import (
 from .sensors.container import container_sensor_category
 from .services import async_setup_services, async_unload_services
 from .utils import _SUPPORTS_VIA_DEVICE_ID
+from .frontend import async_setup_frontend
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.UPDATE, Platform.BUTTON, Platform.SWITCH]
@@ -88,6 +89,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     komodo.start_websocket()
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
 
+    show_sidebar = bool(entry.options.get('show_in_sidebar', False))
+    entry.async_on_unload(await async_setup_frontend(hass, show_in_sidebar=show_sidebar))
     return True
 
 
