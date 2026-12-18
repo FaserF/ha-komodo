@@ -18,10 +18,10 @@ from .const import (
     DOMAIN,
     enabled_container_categories,
 )
+from .frontend import async_setup_frontend
 from .sensors.container import container_sensor_category
 from .services import async_setup_services, async_unload_services
 from .utils import _SUPPORTS_VIA_DEVICE_ID
-from .frontend import async_setup_frontend
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.UPDATE, Platform.BUTTON, Platform.SWITCH]
