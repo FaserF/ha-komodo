@@ -61,9 +61,7 @@ def _resolve_resource_id(mapping: dict | None, target: str) -> str:
 def _resolve_server_id(komodo: KomodoBase, target: str) -> str:
     """Resolve server ID from server name or ID."""
     servers = (
-        komodo.coordinator.data.servers
-        if komodo.coordinator and komodo.coordinator.data
-        else None
+        komodo.coordinator.data.servers if komodo.coordinator and komodo.coordinator.data else None
     )
     return _resolve_resource_id(servers, target)
 

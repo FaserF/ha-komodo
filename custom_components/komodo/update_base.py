@@ -119,9 +119,7 @@ def version_is_newer(
     if norm_latest.lower() == norm_installed.lower():
         return bool(has_update_hint)
 
-    if norm_latest.lower() in MUTABLE_BRANCH_TAGS or latest_version.endswith(
-        " (update available)"
-    ):
+    if norm_latest.lower() in MUTABLE_BRANCH_TAGS or latest_version.endswith(" (update available)"):
         return True if has_update_hint is None else has_update_hint
 
     if AwesomeVersion is not None:
@@ -170,10 +168,7 @@ def format_fallback_release_notes(
         return None
     inst = installed_version or "unknown"
     lat = latest_version or "unknown"
-    return (
-        f"### {title} `{inst}` → `{lat}`\n\n"
-        f"[View Changelog / Release Notes]({release_url})"
-    )
+    return f"### {title} `{inst}` → `{lat}`\n\n[View Changelog / Release Notes]({release_url})"
 
 
 async def async_fetch_github_release(
@@ -214,15 +209,11 @@ async def async_fetch_github_release(
                 if reset_hdr and str(reset_hdr).isdigit():
                     wait_sec = max(60.0, float(int(reset_hdr) - int(time.time())))
                 cache.rate_limited_until = now + min(wait_sec, 7200.0)
-                _LOGGER.debug(
-                    "GitHub API rate limit (%s) for %s", resp.status, owner_repo
-                )
+                _LOGGER.debug("GitHub API rate limit (%s) for %s", resp.status, owner_repo)
                 return cache
             if resp.status != 200:
                 cache.fetched_at = now
-                _LOGGER.debug(
-                    "GitHub API returned HTTP %s for %s", resp.status, owner_repo
-                )
+                _LOGGER.debug("GitHub API returned HTTP %s for %s", resp.status, owner_repo)
                 return cache
 
             data: dict[str, Any] = await resp.json()
@@ -237,9 +228,7 @@ async def async_fetch_github_release(
                     cache.release_notes = body
                     cache.release_summary = extract_release_summary(body)
     except (TimeoutError, aiohttp.ClientError) as err:
-        _LOGGER.debug(
-            "Network error fetching GitHub release for %s: %s", owner_repo, err
-        )
+        _LOGGER.debug("Network error fetching GitHub release for %s: %s", owner_repo, err)
     except Exception:
         _LOGGER.exception("Unexpected error fetching GitHub release for %s", owner_repo)
 
