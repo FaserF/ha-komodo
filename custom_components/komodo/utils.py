@@ -1,7 +1,7 @@
 import asyncio
 import ipaddress
 import re
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING
 
 import aiohttp
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
@@ -69,9 +69,9 @@ def create_stack_device_info(
     )
     if stack.server_id:
         if not _SUPPORTS_VIA_DEVICE_ID:
-            cast(Any, device_info)["via_device"] = (DOMAIN, stack.server_id)
+            device_info["via_device"] = (DOMAIN, stack.server_id)
         elif (server_device_id := server_device_ids.get(stack.server_id)) is not None:
-            cast(Any, device_info)["via_device_id"] = server_device_id
+            setattr(device_info, "via_device_id", server_device_id)
     return device_info
 
 
