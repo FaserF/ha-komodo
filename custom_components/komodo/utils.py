@@ -69,7 +69,7 @@ def create_stack_device_info(
     )
     if stack.server_id:
         if not _SUPPORTS_VIA_DEVICE_ID:
-            device_info["via_device"] = (DOMAIN, stack.server_id)
+            device_info["via_device"] = (DOMAIN, stack.server_id)  # type: ignore[typeddict-unknown-key]
         elif (server_device_id := server_device_ids.get(stack.server_id)) is not None:
             setattr(device_info, "via_device_id", server_device_id)
     return device_info
