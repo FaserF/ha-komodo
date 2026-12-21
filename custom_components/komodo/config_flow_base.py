@@ -223,9 +223,7 @@ def discover_companion_entries(
     for domain, fields in targets.items():
         for entry in hass.config_entries.async_entries(domain):
             merged = {**entry.data, **entry.options}
-            extracted = {
-                f: merged.get(f) for f in fields if merged.get(f) not in (None, "")
-            }
+            extracted = {f: merged.get(f) for f in fields if merged.get(f) not in (None, "")}
             if extracted:
                 found[domain] = extracted
                 break
@@ -322,8 +320,7 @@ def _extract_destinations(
     hosts: list[str] = []
     for key, val in entry_data.items():
         if isinstance(val, str) and any(
-            tok in key.lower()
-            for tok in ("url", "host", "endpoint", "server", "issuer")
+            tok in key.lower() for tok in ("url", "host", "endpoint", "server", "issuer")
         ):
             host = _extract_host(val)
             if host and host not in hosts:
@@ -425,16 +422,12 @@ def _extract_storage(package_dir: Path | None) -> str:
         if diag_path.is_file():
             try:
                 has_redaction = bool(
-                    _REDACT_RE.search(
-                        diag_path.read_text(encoding="utf-8", errors="ignore")
-                    )
+                    _REDACT_RE.search(diag_path.read_text(encoding="utf-8", errors="ignore"))
                 )
             except OSError:
                 has_redaction = False
     if has_redaction:
-        return (
-            "Home Assistant config entry only; sensitive fields redacted in diagnostics"
-        )
+        return "Home Assistant config entry only; sensitive fields redacted in diagnostics"
     return "Home Assistant config entry only (no third-party telemetry)"
 
 
@@ -557,9 +550,7 @@ class BaseConfigFlow(ProgressFlowMixin, config_entries.ConfigFlow):
         mod_file = getattr(module, "__file__", None)
         return Path(mod_file).resolve().parent if mod_file else None
 
-    def with_privacy_checkbox(
-        self, schema: vol.Schema, default: bool = False
-    ) -> vol.Schema:
+    def with_privacy_checkbox(self, schema: vol.Schema, default: bool = False) -> vol.Schema:
         """Append the mandatory privacy acknowledgement checkbox to a single-step schema."""
         if not (self.PRIVACY_STEP_ENABLED and self.PRIVACY_REQUIRE_ACKNOWLEDGE):
             return schema
@@ -629,9 +620,7 @@ class BaseConfigFlow(ProgressFlowMixin, config_entries.ConfigFlow):
             data_scope=pending.get("data_scope"),
         )
         schema = (
-            vol.Schema(
-                {vol.Required(CONF_PRIVACY_ACCEPTED, default=False): BooleanSelector()}
-            )
+            vol.Schema({vol.Required(CONF_PRIVACY_ACCEPTED, default=False): BooleanSelector()})
             if self.PRIVACY_REQUIRE_ACKNOWLEDGE
             else vol.Schema({})
         )
@@ -661,9 +650,7 @@ class BaseOptionsFlow(ProgressFlowMixin, config_entries.OptionsFlow):
 
     def get_option(self, key: str, default: Any = None) -> Any:
         """Read option with fallback to config_entry.data and default."""
-        return self.config_entry.options.get(
-            key, self.config_entry.data.get(key, default)
-        )
+        return self.config_entry.options.get(key, self.config_entry.data.get(key, default))
 
     def build_scan_interval_field(
         self,
@@ -709,9 +696,7 @@ class BaseOptionsFlow(ProgressFlowMixin, config_entries.OptionsFlow):
         fields[
             vol.Optional(
                 "request_timeout",
-                default=float(
-                    self.get_option("request_timeout", default_request_timeout)
-                ),
+                default=float(self.get_option("request_timeout", default_request_timeout)),
             )
         ] = NumberSelector(
             NumberSelectorConfig(min=1, max=120, step=1, mode=NumberSelectorMode.BOX)
@@ -719,22 +704,16 @@ class BaseOptionsFlow(ProgressFlowMixin, config_entries.OptionsFlow):
         fields[
             vol.Optional(
                 "startup_timeout",
-                default=float(
-                    self.get_option("startup_timeout", default_startup_timeout)
-                ),
+                default=float(self.get_option("startup_timeout", default_startup_timeout)),
             )
-        ] = NumberSelector(
-            NumberSelectorConfig(min=1, max=60, step=1, mode=NumberSelectorMode.BOX)
-        )
+        ] = NumberSelector(NumberSelectorConfig(min=1, max=60, step=1, mode=NumberSelectorMode.BOX))
         fields[
             vol.Optional(
                 "max_backoff",
                 default=int(self.get_option("max_backoff", default_max_backoff)),
             )
         ] = NumberSelector(
-            NumberSelectorConfig(
-                min=30, max=86400, step=30, mode=NumberSelectorMode.BOX
-            )
+            NumberSelectorConfig(min=30, max=86400, step=30, mode=NumberSelectorMode.BOX)
         )
         return fields
 
@@ -761,13 +740,9 @@ class BaseOptionsFlow(ProgressFlowMixin, config_entries.OptionsFlow):
             fields[
                 vol.Optional(
                     "stale_entity_ttl_hours",
-                    default=float(
-                        self.get_option("stale_entity_ttl_hours", default_ttl_hours)
-                    ),
+                    default=float(self.get_option("stale_entity_ttl_hours", default_ttl_hours)),
                 )
             ] = NumberSelector(
-                NumberSelectorConfig(
-                    min=0, max=720, step=1, mode=NumberSelectorMode.BOX
-                )
+                NumberSelectorConfig(min=0, max=720, step=1, mode=NumberSelectorMode.BOX)
             )
         return fields
