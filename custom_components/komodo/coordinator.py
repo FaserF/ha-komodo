@@ -29,7 +29,13 @@ from releaseprobe.registry import fetch_labels
 
 from .data.komodo_data import KomodoData
 from .data.service import KomodoService, KomodoUpdateInfo
-from .utils import derive_changelog_url, resolve_valid_release_url, versions_match
+from .utils import (
+    derive_changelog_url,
+    extract_revision_from_labels,
+    is_generic_version,
+    resolve_valid_release_url,
+    versions_match,
+)
 
 _LOGGER = logging.getLogger(__name__)
 _RELEASEPROBE_LOGGER = _LOGGER.getChild("releaseprobe")
@@ -158,7 +164,15 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                     previous_stack.services.get(service_id) if previous_stack else None
                 )
                 previous_update_info = previous_service.update_info if previous_service else None
-                if previous_update_info and (now - previous_update_info.info_updated_at) < 7200:
+                cache_ttl = (
+                    900
+                    if previous_update_info and is_generic_version(previous_update_info.new_version)
+                    else 7200
+                )
+                if (
+                    previous_update_info
+                    and (now - previous_update_info.info_updated_at) < cache_ttl
+                ):
                     service.update_info = previous_update_info
                 elif service.has_container:
                     update_info = KomodoUpdateInfo(now, current_version=service.installed_version)
@@ -233,20 +247,22 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                 stack_repo_link=stack_repo_link,
             )
 
-        # Ensure installed_version is never "0" if we know the container's version/tag
-        if not update_info.current_version or update_info.current_version == "0":
+        # Ensure installed_version is never "0" or a generic branch tag if we know better
+        if is_generic_version(update_info.current_version):
             installed = service.installed_version
-            if installed and installed != "0":
+            if installed and not is_generic_version(installed):
                 update_info.current_version = installed
+            elif rev := extract_revision_from_labels(labels):
+                update_info.current_version = rev
 
-        # If new_version is still missing or effectively identical to current_version
-        # while an update is pending (e.g. base image rebuild or variant suffix mismatch)
+        # If new_version is still missing, generic ("update available"), or effectively identical
+        # to current_version while an update is pending (e.g. digest rebuild or variant mismatch)
         if service.update_available and (
-            not update_info.new_version
+            is_generic_version(update_info.new_version)
             or update_info.new_version == update_info.current_version
             or versions_match(update_info.current_version, update_info.new_version)
         ):
-            if update_info.current_version and update_info.current_version != "0":
+            if update_info.current_version and not is_generic_version(update_info.current_version):
                 update_info.new_version = f"{update_info.current_version} (update available)"
             else:
                 update_info.new_version = "update available"
@@ -314,12 +330,9 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
         if check:
             update_info.apply_release_info(check)
 
-        # If latest_version is still unset or "update available" (e.g. tag updated in-place on Docker Hub),
-        # probe registry labels directly for the configured tag
-        if (
-            update_info.new_version in ("update available", "0", None)
-            or not update_info.release_url
-        ):
+        # If latest_version is still unset or generic (e.g. tag updated in-place on Docker Hub
+        # or label is a mutable branch tag like 'master'), probe registry labels directly
+        if is_generic_version(update_info.new_version) or not update_info.release_url:
             try:
                 ref = parse(image)
                 reg_labels = await self.hass.async_add_executor_job(
@@ -330,6 +343,7 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                         reg_labels,
                         image=image,
                         stack_repo_link=stack_repo_link,
+                        current_revision=extract_revision_from_labels(labels),
                     )
             except Exception as e:
                 _LOGGER.debug("Failed to fetch registry labels for %s: %s", image, e)

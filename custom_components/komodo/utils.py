@@ -225,8 +225,57 @@ def clean_image_name(img: str | None) -> str:
     return cleaned.strip()
 
 
+_GENERIC_VERSION_TOKENS: frozenset[str] = frozenset(
+    {
+        "0",
+        "update available",
+        "unknown",
+        "none",
+        "null",
+        "latest",
+        "stable",
+        "nightly",
+        "edge",
+        "dev",
+        "snapshot",
+        "canary",
+        "master",
+        "main",
+        "head",
+        "trunk",
+        "default",
+    }
+)
+
+
+def is_generic_version(version: str | None) -> bool:
+    """Return True when a version string is missing, a placeholder, or a mutable branch tag."""
+    if not version:
+        return True
+    v = version.strip().lower()
+    if not v or v in _GENERIC_VERSION_TOKENS:
+        return True
+    return v.endswith(" (update available)")
+
+
+def extract_revision_from_labels(labels: dict[str, str] | None) -> str | None:
+    """Extract a short commit SHA from standard OCI revision labels."""
+    if not labels:
+        return None
+    for key in ("org.opencontainers.image.revision", "org.label-schema.vcs-ref"):
+        if val := labels.get(key):
+            sha = val.strip()
+            if re.match(r"^[0-9a-f]{7,40}$", sha, re.IGNORECASE):
+                return sha[:8].lower()
+    return None
+
+
 def extract_version_from_labels(labels: dict[str, str] | None) -> str | None:
-    """Extract a software version from standard container labels."""
+    """Extract a software version from standard container labels.
+
+    Ignores placeholder values and mutable branch tags (e.g. 'master', 'main', 'latest')
+    so callers can resolve a real SemVer via releaseprobe or fall back to revision SHA.
+    """
     if not labels:
         return None
 
@@ -239,7 +288,7 @@ def extract_version_from_labels(labels: dict[str, str] | None) -> str | None:
     ):
         if val := labels.get(key):
             val = val.strip()
-            if val and val != "0":
+            if val and not is_generic_version(val):
                 return val
 
     # Priority 2: LinuxServer.io build_version format
@@ -247,7 +296,7 @@ def extract_version_from_labels(labels: dict[str, str] | None) -> str | None:
         m = re.search(r"version:-\s*([^\s]+)", bv, re.IGNORECASE)
         if m:
             val = m.group(1).strip()
-            if val and val != "0":
+            if val and not is_generic_version(val):
                 return val
 
     return None
@@ -307,7 +356,7 @@ def extract_version_from_image_tag(image: str | None) -> str | None:
         return None
 
     tag = repo_and_tag.split(":")[-1].strip()
-    if not tag or tag in ("latest", "stable", "nightly", "edge", "master", "main"):
+    if not tag or is_generic_version(tag):
         return None
 
     return tag

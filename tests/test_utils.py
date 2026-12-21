@@ -280,6 +280,27 @@ def test_derive_changelog_url_advanced():
     )
 
 
+def test_generic_version_and_revision_helpers():
+    from custom_components.komodo.utils import (
+        extract_revision_from_labels,
+        extract_version_from_labels,
+        is_generic_version,
+    )
+
+    assert is_generic_version("master") is True
+    assert is_generic_version("main") is True
+    assert is_generic_version("update available") is True
+    assert is_generic_version("1.13.17 (update available)") is True
+    assert is_generic_version("1.13.17") is False
+
+    labels = {
+        "org.opencontainers.image.version": "master",
+        "org.opencontainers.image.revision": "370d4fb89ab873b22f27656f864207462bbf5b24",
+    }
+    assert extract_version_from_labels(labels) is None
+    assert extract_revision_from_labels(labels) == "370d4fb8"
+
+
 @pytest.mark.asyncio
 async def test_wait_for_completion_success():
     from unittest.mock import MagicMock

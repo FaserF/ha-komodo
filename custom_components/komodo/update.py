@@ -20,7 +20,12 @@ from .coordinator import KomodoCoordinator
 from .data.service import KomodoService
 from .update_base import FaserFUpdateEntityMixin
 from .update_base import version_is_newer as base_version_is_newer
-from .utils import create_stack_device_info, versions_match, wait_for_completion
+from .utils import (
+    create_stack_device_info,
+    is_generic_version,
+    versions_match,
+    wait_for_completion,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -118,10 +123,13 @@ class KomodoUpdateEntity(
         # Dynamic fallback note with changelog / release link
         rel_url = self.release_url
         if rel_url:
+            latest_display = self.latest_version
+            if not latest_display or is_generic_version(latest_display):
+                latest_display = "New image digest available"
             lines = [
                 f"### Update available for {self._service_name}",
                 f"- **Current version**: {self.installed_version}",
-                f"- **Latest version**: {self.latest_version}",
+                f"- **Latest version**: {latest_display}",
                 "",
                 f"[View Changelog / Release Notes]({rel_url})",
             ]

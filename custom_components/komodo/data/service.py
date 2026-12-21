@@ -12,9 +12,11 @@ from releaseprobe.changelog import ReleaseNote
 from ..utils import (
     clean_image_name,
     derive_changelog_url,
+    extract_revision_from_labels,
     extract_version_from_env,
     extract_version_from_image_tag,
     extract_version_from_labels,
+    is_generic_version,
     parse_docker_percent,
     parse_docker_size,
     split_docker_pair,
@@ -60,25 +62,32 @@ class KomodoUpdateInfo:
     def apply_env(self, env: list[str], service_name: str | None = None) -> None:
         """Extract the current version from container environment variables."""
         version = extract_version_from_env(env, service_name=service_name)
-        if version and (self.current_version in ("0", "unknown") or not self.current_version):
+        if version and not is_generic_version(version) and is_generic_version(self.current_version):
             self.current_version = version
 
     def apply_release_info(self, check: UpdateCheck) -> None:
         """Apply the result of a releaseprobe update check."""
-        if check.current_version and (
-            self.current_version in ("0", "unknown") or not self.current_version
+        if (
+            check.current_version
+            and not is_generic_version(check.current_version)
+            and is_generic_version(self.current_version)
         ):
             self.current_version = check.current_version
         elif (
             check.current_info
             and check.current_info.version
-            and (self.current_version in ("0", "unknown") or not self.current_version)
+            and not is_generic_version(check.current_info.version)
+            and is_generic_version(self.current_version)
         ):
             self.current_version = check.current_info.version
 
-        if check.latest_version:
+        if check.latest_version and not is_generic_version(check.latest_version):
             self.new_version = check.latest_version
-        elif check.latest_info and check.latest_info.version:
+        elif (
+            check.latest_info
+            and check.latest_info.version
+            and not is_generic_version(check.latest_info.version)
+        ):
             self.new_version = check.latest_info.version
 
         if check.release_notes:
@@ -95,17 +104,23 @@ class KomodoUpdateInfo:
         labels: dict[str, str],
         image: str | None = None,
         stack_repo_link: str | None = None,
+        current_revision: str | None = None,
     ) -> None:
         """Extract latest version and changelog URL from fetched registry labels."""
         version = extract_version_from_labels(labels)
-        if version and self.new_version in ("update available", "0", None):
+        if version and is_generic_version(self.new_version):
             self.new_version = version
+        elif is_generic_version(self.new_version):
+            reg_rev = extract_revision_from_labels(labels)
+            if reg_rev and reg_rev != current_revision:
+                self.new_version = reg_rev
         if not self.release_url:
+            url_ver = self.new_version if not is_generic_version(self.new_version) else version
             self.release_url = derive_changelog_url(
                 image=image,
                 labels=labels,
                 stack_repo_link=stack_repo_link,
-                version=self.new_version or version,
+                version=url_ver,
             )
 
 
@@ -195,7 +210,7 @@ class KomodoService:
         if (
             self.update_info
             and self.update_info.current_version
-            and self.update_info.current_version != "0"
+            and not is_generic_version(self.update_info.current_version)
         ):
             return self.update_info.current_version
 
@@ -208,6 +223,9 @@ class KomodoService:
         img = self.effective_image or self.image
         if img and (tag := extract_version_from_image_tag(img)):
             return tag
+
+        if rev := extract_revision_from_labels(self.labels):
+            return rev
 
         if self.image and self.image.startswith("sha256:"):
             return self.image[7:15]

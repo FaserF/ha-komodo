@@ -125,6 +125,80 @@ def test_update_entity_release_notes_fallback():
     )
 
 
+def test_update_entity_release_notes_hides_generic_latest():
+    coord = _coordinator()
+    stack = MagicMock()
+    stack.id = "s1"
+    stack.name = "stacks"
+    stack.info.server_id = "srv1"
+    stack.info.services = [
+        StackServiceWithUpdate(
+            service="shielddns",
+            image="ghcr.io/faserf/shielddns:latest",
+            latest_image="ghcr.io/faserf/shielddns:latest",
+            update_available=True,
+        )
+    ]
+    coord.data.add_stacks([stack])
+
+    svc = coord.data.stacks["s1"].services["shielddns"]
+    up_info = KomodoUpdateInfo(
+        updated_at=100.0, current_version="1.13.17", new_version="update available"
+    )
+    up_info.release_url = "https://github.com/FaserF/shielddns/releases"
+    svc.update_info = up_info
+
+    entity = KomodoUpdateEntity(
+        coordinator=coord,
+        item_id="entry_s1_shielddns",
+        stack_id="s1",
+        stack_name="stacks",
+        service_name="shielddns",
+        device_info=MagicMock(),
+    )
+
+    notes = entity.release_notes()
+    assert notes is not None
+    assert "- **Current version**: 1.13.17" in notes
+    assert "- **Latest version**: New image digest available" in notes
+    assert "Latest version**: update available" not in notes
+
+
+def test_update_info_ignores_branch_tag_labels_and_uses_revision_fallback():
+    from unittest.mock import MagicMock
+
+    uinfo = KomodoUpdateInfo(updated_at=100.0, current_version="0")
+    uinfo.apply_labels(
+        {
+            "org.opencontainers.image.version": "master",
+            "org.opencontainers.image.revision": "370d4fb89ab873b22f27656f864207462bbf5b24",
+        }
+    )
+    assert uinfo.current_version == "0"
+
+    check = MagicMock()
+    check.current_version = "1.3.4"
+    check.latest_version = None
+    check.current_info = None
+    check.latest_info = None
+    check.release_notes = None
+    uinfo.apply_release_info(check)
+    assert uinfo.current_version == "1.3.4"
+    assert uinfo.new_version == "update available"
+
+    uinfo.apply_registry_labels(
+        {
+            "org.opencontainers.image.version": "master",
+            "org.opencontainers.image.revision": "abcdef1234567890",
+            "org.opencontainers.image.source": "https://github.com/FaserF/hassio-addons",
+        },
+        image="ghcr.io/faserf/antigravity-headless:latest",
+        current_revision="370d4fb8",
+    )
+    assert uinfo.new_version == "abcdef12"
+    assert uinfo.release_url == "https://github.com/FaserF/hassio-addons/commit/abcdef12"
+
+
 def test_version_is_newer_and_matching():
     from custom_components.komodo.utils import versions_match
 
