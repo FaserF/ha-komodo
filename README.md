@@ -1,9 +1,28 @@
-# HA-Komodo
-
+<!-- readme:header-start -->
+<!-- ha-marketplace:exclude-start -->
 <p align="center">
-  <img src="custom_components/komodo/brand/banner.png" alt="Komodo Integration for Home Assistant" width="100%">
+  <img src="https://opengraph.githubassets.com/1/FaserF/ha-komodo" alt="ha-komodo Banner" width="100%">
 </p>
+<!-- ha-marketplace:exclude-end -->
 
+# ha-komodo
+
+<!-- ha-marketplace:exclude-start -->
+[![CI](https://github.com/FaserF/ha-komodo/actions/workflows/ci.yml/badge.svg)](https://github.com/FaserF/ha-komodo/actions/workflows/ci.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/FaserF/ha-komodo?style=flat-square)](https://github.com/FaserF/ha-komodo/releases)
+[![License](https://img.shields.io/github/license/FaserF/ha-komodo.svg?style=flat-square)](LICENSE)
+[![Hermes Agent](https://img.shields.io/badge/managed_by-Hermes_Fleet_AI-blue.svg)](https://github.com/apps/faserf-hermes-agent)
+<!-- ha-marketplace:exclude-end -->
+
+## 🧭 Quick Links
+
+| | | | |
+| :--- | :--- | :--- | :--- |
+| [📖 Repository](https://github.com/FaserF/ha-komodo) | [✨ Features](#-features) | [📦 Installation](#-installation) | [🐛 Issues](https://github.com/FaserF/ha-komodo/issues) |
+| [🏠 All HA Projects](https://fabiseitz.de/ha) | [🤝 Contributing](#-contributing) | [❤️ Support](#-support-this-project) | [📄 License](#-license) |
+<!-- readme:header-end -->
+
+<!-- readme:custom-start -->
 ## 🦎 Monitor Your Komodo Infrastructure in Home Assistant
 
 The **HA-Komodo** integration connects Home Assistant directly to your Komodo instance, pulling live information about your servers and stacks and organizing them into dedicated devices.
@@ -20,38 +39,6 @@ This gives you full visibility and basic control over your Komodo-managed infras
 ***
 
 <!-- ha-marketplace:exclude-start -->
-## Installation
-
-### 1. Installation via Home Assistant Marketplace (fka HACS) (Recommended)
-
-The easiest way to install the Komodo integration is via the **Home Assistant Marketplace (fka HACS)** (or Home Assistant Marketplace (fka HACS) on earlier versions).
-
-<!-- ha-marketplace:exclude-start -->
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store / Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=dkarv&repository=ha-komodo&category=integration)
-<!-- ha-marketplace:exclude-end -->
-
-### 2. Manual Repository Addition in Home Assistant Marketplace (fka HACS)
-
-1. In Home Assistant, open **Marketplace** (or **Home Assistant Marketplace (fka HACS)**).
-2. Go to the **Integrations** tab.
-3. Click the three dots **(⋮)** in the top right corner and select **Custom repositories**.
-4. Enter the URL: `https://github.com/dkarv/ha-komodo`
-5. Select **Integration** as the Category.
-6. Click **ADD**.
-7. After the repository is added, search for **"Komodo"** in the Marketplace Integrations section and click **Download**.
-8. **Restart Home Assistant** to load the new integration.
-
-### 3. Manual Installation
-
-1. Download the latest release zip file from the [GitHub releases page](https://github.com/dkarv/ha-komodo/releases).
-2. Extract the contents. You should find a folder named `ha-komodo`.
-3. Copy the entire `ha-komodo` folder into your Home Assistant configuration directory under `custom_components/`.
-   - **Resulting Path:** `config/custom_components/komodo/`
-4. **Restart Home Assistant** to load the new integration.
-
-***
-<!-- ha-marketplace:exclude-end -->
-
 ## Configuration
 
 ### Home Assistant Setup
@@ -110,7 +97,53 @@ These sensors are **disabled by default**. Enable them for all containers at onc
 ## Disclaimer
 
 This integration is an **independent, community-maintained project** and is **not affiliated with, endorsed by, or officially associated with the Komodo project** or its developers.
+<!-- readme:custom-end -->
 
-## Contributing
+<!-- readme:install-start -->
+<!-- ha-marketplace:exclude-start -->
+## 📦 Installation
 
-In case you have any suggestion or problem, feel free to open an Issue. I'm open to any pull requests with fixes or new features. For bigger changes please approach me beforehand to coordinate.
+### Home Assistant Marketplace (fka HACS) (Recommended)
+
+1. Open **Home Assistant Marketplace** (or **HACS**) in Home Assistant.
+2. Search for **wt-ha-komodo** (or add `https://github.com/FaserF/ha-komodo` as a custom repository).
+3. Download the integration and restart Home Assistant.
+4. Add the integration via **Settings → Devices & Services → Add Integration** (`wt-ha-komodo`).
+
+> 💡 **Browse all FaserF Home Assistant integrations & add-ons:** [https://fabiseitz.de/ha](https://fabiseitz.de/ha)
+
+<!-- ha-marketplace:exclude-end -->
+<!-- readme:install-end -->
+
+<!-- readme:support-start -->
+## ❤️ Support This Project
+
+> I maintain this project in my **free time** — bug hunting, new features, and testing on real hardware. Every donation helps keep open-source projects independent and 100% free.
+
+<div align="center">
+
+[![GitHub Sponsors](https://img.shields.io/badge/Sponsor%20on-GitHub-%23EA4AAA?style=for-the-badge&logo=github-sponsors&logoColor=white)](https://github.com/sponsors/FaserF)&nbsp;&nbsp;
+[![PayPal](https://img.shields.io/badge/Donate%20via-PayPal-%2300457C?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/FaserF)
+
+</div>
+
+More sponsorship options: [https://github.com/sponsors/FaserF](https://github.com/sponsors/FaserF)
+<!-- readme:support-end -->
+
+<!-- readme:footer-start -->
+## 🤖 Autonomous Agent Commands
+
+Interact with `faserf-hermes-agent[bot]` in issues and pull requests:
+
+- `@faserf-hermes-agent review` — Request an on-demand automated code review.
+- `@faserf-hermes-agent resolve` — Request autonomous investigation and bugfix PR generation.
+- `@faserf-hermes-agent help` — Display supported commands and capabilities.
+
+## 🤝 Contributing
+
+Contributions, issues, and feature requests are welcome via the [issues page](https://github.com/FaserF/ha-komodo/issues).
+
+## 📄 License
+
+Distributed under the [MIT License](LICENSE).
+<!-- readme:footer-end -->
