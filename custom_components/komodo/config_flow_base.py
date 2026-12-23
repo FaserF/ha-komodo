@@ -77,7 +77,7 @@ else:
     _prog_mod = _iu_p.module_from_spec(_prog_spec)
     _sys_p.modules["config_flow_progress"] = _prog_mod
     _prog_spec.loader.exec_module(_prog_mod)
-    ProgressFlowMixin = _prog_mod.ProgressFlowMixin
+    ProgressFlowMixin = _prog_mod.ProgressFlowMixin  # type: ignore[misc]
     _finish = _prog_mod._finish
     _invoke_next_step = _prog_mod._invoke_next_step
 
