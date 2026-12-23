@@ -10,7 +10,12 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
+try:
+    from homeassistant.helpers.update_coordinator import UpdateFailedUnreachable
+except ImportError:
+    UpdateFailedUnreachable = UpdateFailed  # type: ignore[misc,assignment]
 from komodo_api.exceptions import KomodoException
 from komodo_api.lib import KomodoClient
 from komodo_api.types import (
@@ -73,81 +78,83 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
         This is the place to pre-process the data to lookup tables
         so entities can quickly look up their data.
         """
-        # Note: asyncio.TimeoutError and aiohttp.ClientError are already
-        # handled by the data update coordinator.
-        async with asyncio.timeout(10):
-            tasks = [
-                # limit=0 disables Komodo's default pagination (30 items per
-                # page), so all resources are returned in a single response.
-                self.my_api.read.listServers(ListServers(limit=0)),
-                self.my_api.read.listStacks(ListStacks(limit=0)),
-                self.my_api.read.listAlerts(
-                    ListAlerts(
-                        query={"resolved": False},
-                    )
-                ),
-                # Container state, image and labels for every stack service,
-                # from core's cached container list - one call instead of an
-                # inspectStackContainer (live periphery query) per service.
-                self.my_api.read.listAllStackServices(ListAllStackServices(limit=0)),
-                # Builds (CI/CD pipelines)
-                self.my_api.read.listBuilds(ListBuilds(limit=0)),
-                # Procedures & Actions (Runbooks & Automations)
-                self.my_api.read.listProcedures(ListProcedures(limit=0)),
-                self.my_api.read.listActions(ListActions(limit=0)),
-            ]
-            responses = await asyncio.gather(*tasks, return_exceptions=True)
-            _LOGGER.debug("Server response: %s", responses[0])
-            _LOGGER.debug("Stack response: %s", responses[1])
-            _LOGGER.debug("Alert response: %s", responses[2])
-            _LOGGER.debug("Stack services response: %s", responses[3])
-            _LOGGER.debug("Build response: %s", responses[4])
-            _LOGGER.debug("Procedure response: %s", responses[5])
-            _LOGGER.debug("Action response: %s", responses[6])
-            data = KomodoData()
+        # Note: convert timeouts to UpdateFailedUnreachable so HA logs calmly.
+        try:
+            async with asyncio.timeout(20):
+                tasks = [
+                    # limit=0 disables Komodo's default pagination (30 items per
+                    # page), so all resources are returned in a single response.
+                    self.my_api.read.listServers(ListServers(limit=0)),
+                    self.my_api.read.listStacks(ListStacks(limit=0)),
+                    self.my_api.read.listAlerts(
+                        ListAlerts(
+                            query={"resolved": False},
+                        )
+                    ),
+                    # Container state, image and labels for every stack service,
+                    # from core's cached container list - one call instead of an
+                    # inspectStackContainer (live periphery query) per service.
+                    self.my_api.read.listAllStackServices(ListAllStackServices(limit=0)),
+                    # Builds (CI/CD pipelines)
+                    self.my_api.read.listBuilds(ListBuilds(limit=0)),
+                    # Procedures & Actions (Runbooks & Automations)
+                    self.my_api.read.listProcedures(ListProcedures(limit=0)),
+                    self.my_api.read.listActions(ListActions(limit=0)),
+                ]
+                responses = await asyncio.gather(*tasks, return_exceptions=True)
+                _LOGGER.debug("Server response: %s", responses[0])
+                _LOGGER.debug("Stack response: %s", responses[1])
+                _LOGGER.debug("Alert response: %s", responses[2])
+                _LOGGER.debug("Stack services response: %s", responses[3])
+                _LOGGER.debug("Build response: %s", responses[4])
+                _LOGGER.debug("Procedure response: %s", responses[5])
+                _LOGGER.debug("Action response: %s", responses[6])
+                data = KomodoData()
 
-            # Servers
-            if isinstance(responses[0], Exception):
-                _LOGGER.error("Error fetching servers", exc_info=responses[0])
-            else:
-                data.add_servers(responses[0])
+                # Servers
+                if isinstance(responses[0], Exception):
+                    _LOGGER.error("Error fetching servers", exc_info=responses[0])
+                else:
+                    data.add_servers(responses[0])
 
-            # Stacks
-            if isinstance(responses[1], Exception):
-                _LOGGER.error("Error fetching stacks", exc_info=responses[1])
-            else:
-                data.add_stacks(responses[1])
+                # Stacks
+                if isinstance(responses[1], Exception):
+                    _LOGGER.error("Error fetching stacks", exc_info=responses[1])
+                else:
+                    data.add_stacks(responses[1])
 
-            # Alerts
-            if isinstance(responses[2], Exception):
-                _LOGGER.error("Error fetching alerts", exc_info=responses[2])
-            else:
-                # TODO we currently only fetch the first page of alerts
-                data.add_alerts(responses[2])
+                # Alerts
+                if isinstance(responses[2], Exception):
+                    _LOGGER.error("Error fetching alerts", exc_info=responses[2])
+                else:
+                    # TODO we currently only fetch the first page of alerts
+                    data.add_alerts(responses[2])
 
-            # Stack services (needs stacks added first)
-            if isinstance(responses[3], Exception):
-                _LOGGER.error("Error fetching stack services", exc_info=responses[3])
-            else:
-                data.add_stack_services(responses[3])
+                # Stack services (needs stacks added first)
+                if isinstance(responses[3], Exception):
+                    _LOGGER.error("Error fetching stack services", exc_info=responses[3])
+                else:
+                    data.add_stack_services(responses[3])
 
-            # Builds (CI/CD)
-            if len(responses) > 4 and not isinstance(responses[4], Exception):
-                data.add_builds(responses[4])
-            elif len(responses) > 4 and isinstance(responses[4], Exception):
-                _LOGGER.debug("Error fetching builds: %s", responses[4])
+                # Builds (CI/CD)
+                if len(responses) > 4 and not isinstance(responses[4], Exception):
+                    data.add_builds(responses[4])
+                elif len(responses) > 4 and isinstance(responses[4], Exception):
+                    _LOGGER.debug("Error fetching builds: %s", responses[4])
 
-            # Procedures
-            if len(responses) > 5 and not isinstance(responses[5], Exception):
-                data.add_procedures(responses[5])
-            elif len(responses) > 5 and isinstance(responses[5], Exception):
-                _LOGGER.debug("Error fetching procedures: %s", responses[5])
+                # Procedures
+                if len(responses) > 5 and not isinstance(responses[5], Exception):
+                    data.add_procedures(responses[5])
+                elif len(responses) > 5 and isinstance(responses[5], Exception):
+                    _LOGGER.debug("Error fetching procedures: %s", responses[5])
 
-            # Actions
-            if len(responses) > 6 and not isinstance(responses[6], Exception):
-                data.add_actions(responses[6])
-            elif len(responses) > 6 and isinstance(responses[6], Exception):
-                _LOGGER.debug("Error fetching actions: %s", responses[6])
+                # Actions
+                if len(responses) > 6 and not isinstance(responses[6], Exception):
+                    data.add_actions(responses[6])
+                elif len(responses) > 6 and isinstance(responses[6], Exception):
+                    _LOGGER.debug("Error fetching actions: %s", responses[6])
+        except TimeoutError as err:
+            raise UpdateFailedUnreachable("Timeout communicating with Komodo API") from err
 
         self._compute_update_info(data)
         return data

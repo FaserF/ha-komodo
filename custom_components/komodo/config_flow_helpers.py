@@ -29,9 +29,7 @@ else:
     import sys as _sys
 
     _intro_path = Path(__file__).with_name("config_flow_introspection.py")
-    _intro_spec = _importlib_util.spec_from_file_location(
-        "config_flow_introspection", _intro_path
-    )
+    _intro_spec = _importlib_util.spec_from_file_location("config_flow_introspection", _intro_path)
     if _intro_spec is None or _intro_spec.loader is None:
         raise ImportError(f"Could not load {_intro_path}")
     _cf_introspect = _importlib_util.module_from_spec(_intro_spec)
@@ -65,9 +63,7 @@ STANDARD_FLOW_TRANSLATIONS: dict[str, dict[str, Any]] = {
                     "- **Update frequency:** {frequency}\n"
                     "- **Local storage:** {storage}"
                 ),
-                "data": {
-                    "privacy_accepted": "I understand and accept this data processing"
-                },
+                "data": {"privacy_accepted": "I understand and accept this data processing"},
             }
         },
         "progress": {
@@ -143,9 +139,7 @@ PRIVACY_TRANSLATIONS = STANDARD_FLOW_TRANSLATIONS
 
 async def _probe_single_tcp(host: str, port: int, timeout: float) -> bool:
     try:
-        _, writer = await asyncio.wait_for(
-            asyncio.open_connection(host, port), timeout=timeout
-        )
+        _, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout=timeout)
         writer.close()
         await writer.wait_closed()
         return True
@@ -181,24 +175,16 @@ async def probe_candidate_urls(
     cleaned = [parse_url_input(u) for u in urls if u and u.strip()]
 
     async def _check(base_url: str) -> str | None:
-        target = (
-            f"{base_url.rstrip('/')}/{health_path.lstrip('/')}"
-            if health_path
-            else base_url
-        )
+        target = f"{base_url.rstrip('/')}/{health_path.lstrip('/')}" if health_path else base_url
         try:
-            async with session.get(
-                target, timeout=aiohttp.ClientTimeout(total=timeout)
-            ) as resp:
+            async with session.get(target, timeout=aiohttp.ClientTimeout(total=timeout)) as resp:
                 if resp.status < 500:
                     return base_url
         except Exception:  # noqa: BLE001
             return None
         return None
 
-    results = await asyncio.gather(
-        *(_check(u) for u in cleaned), return_exceptions=True
-    )
+    results = await asyncio.gather(*(_check(u) for u in cleaned), return_exceptions=True)
     return [r for r in results if isinstance(r, str)]
 
 
@@ -229,9 +215,7 @@ async def async_get_lan_gateways(hass: Any) -> list[str]:
             continue
         for ipv4 in adapter.get("ipv4") or []:
             try:
-                iface = ipaddress.IPv4Interface(
-                    f"{ipv4['address']}/{ipv4['network_prefix']}"
-                )
+                iface = ipaddress.IPv4Interface(f"{ipv4['address']}/{ipv4['network_prefix']}")
             except (KeyError, ValueError):
                 continue
             net = iface.network
@@ -277,9 +261,7 @@ async def async_discover_local_service(
             slug_low = {s.lower() for s in addon_slugs}
             for addon in addons:
                 slug = str(addon.get("slug") or "").lower()
-                if any(
-                    slug == s or slug.endswith((f"_{s}", f"-{s}")) for s in slug_low
-                ):
+                if any(slug == s or slug.endswith((f"_{s}", f"-{s}")) for s in slug_low):
                     return {
                         "slug": addon.get("slug"),
                         "name": addon.get("name") or addon.get("slug"),
@@ -396,9 +378,7 @@ def discover_companion_entries(
     for domain, fields in targets.items():
         for entry in hass.config_entries.async_entries(domain):
             merged = {**entry.data, **entry.options}
-            extracted = {
-                f: merged.get(f) for f in fields if merged.get(f) not in (None, "")
-            }
+            extracted = {f: merged.get(f) for f in fields if merged.get(f) not in (None, "")}
             if extracted:
                 found[domain] = extracted
                 break
@@ -412,9 +392,7 @@ async def async_ensure_application_credentials(
     if hass is None or not client_id or not client_secret:
         return False
     try:
-        mod = importlib.import_module(
-            "homeassistant.components." + "application_credentials"
-        )
+        mod = importlib.import_module("homeassistant.components." + "application_credentials")
         await mod.async_import_client_credential(
             hass,
             domain,

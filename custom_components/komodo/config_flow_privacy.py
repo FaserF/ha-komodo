@@ -77,8 +77,7 @@ def format_external_apis(
     for host in remaining:
         groups.setdefault(_registrable_root(host), []).append(host)
     labels = [
-        f"`{m[0]}`" if len(m) == 1 else f"`{root}` ({len(m)})"
-        for root, m in sorted(groups.items())
+        f"`{m[0]}`" if len(m) == 1 else f"`{root}` ({len(m)})" for root, m in sorted(groups.items())
     ]
     budget = max(1, max_items - len(items))
     items.extend(labels[:budget])
@@ -88,15 +87,12 @@ def format_external_apis(
     return ", ".join(items)
 
 
-def _extract_entry_hosts(
-    entry_data: dict[str, Any], extra_hosts: list[str] | None
-) -> list[str]:
+def _extract_entry_hosts(entry_data: dict[str, Any], extra_hosts: list[str] | None) -> list[str]:
     """Extract clean hostnames from user-configured entry_data and extra_hosts."""
     hosts: list[str] = []
     for key, val in entry_data.items():
         if isinstance(val, str) and any(
-            tok in key.lower()
-            for tok in ("url", "host", "endpoint", "server", "issuer")
+            tok in key.lower() for tok in ("url", "host", "endpoint", "server", "issuer")
         ):
             host = _get_intro()._extract_host(val)
             if host and host not in hosts:
@@ -118,9 +114,7 @@ def _extract_destinations(
 ) -> str:
     """Determine truthful data destination string combining entry_data, code, and iot_class."""
     selected = _extract_entry_hosts(entry_data, extra_hosts)
-    discovered = _get_intro().introspect_integration_package(package_dir)[
-        "external_hosts"
-    ]
+    discovered = _get_intro().introspect_integration_package(package_dir)["external_hosts"]
     iot_class = str(manifest.get("iot_class") or "").lower()
     is_de = lang.lower().startswith("de")
 
@@ -232,9 +226,7 @@ def _extract_storage(package_dir: Path | None, *, lang: str = "en") -> str:
         try:
             has_redaction = bool(
                 _REDACT_RE.search(
-                    (package_dir / "diagnostics.py").read_text(
-                        encoding="utf-8", errors="ignore"
-                    )
+                    (package_dir / "diagnostics.py").read_text(encoding="utf-8", errors="ignore")
                 )
             )
         except OSError:
@@ -285,12 +277,8 @@ def build_privacy_summary(
             else f"{name} status, entities, and configured query parameters"
         ),
         "external_apis": external_apis,
-        "destination": _extract_destinations(
-            pkg, manifest, data, extra_hosts, lang=lang
-        ),
-        "frequency": _extract_frequency(
-            pkg, manifest, data, scan_interval_seconds, lang=lang
-        ),
+        "destination": _extract_destinations(pkg, manifest, data, extra_hosts, lang=lang),
+        "frequency": _extract_frequency(pkg, manifest, data, scan_interval_seconds, lang=lang),
         "storage": _extract_storage(pkg, lang=lang),
         "docs_url": str(manifest.get("documentation") or ""),
         "iot_class": iot_class,

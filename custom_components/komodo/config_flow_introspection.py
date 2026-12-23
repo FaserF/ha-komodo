@@ -121,8 +121,7 @@ def _extract_host(raw: str) -> str | None:
         return None
     host = (parsed.hostname or "").lower().rstrip(".")
     if not host or any(
-        bad == host or host.endswith("." + bad)
-        for bad in ("github.com", *_IGNORED_HOSTS)
+        bad == host or host.endswith("." + bad) for bad in ("github.com", *_IGNORED_HOSTS)
     ):
         return None
     return host
@@ -144,9 +143,7 @@ def _package_fingerprint(pkg: Path) -> str:
                 continue
             try:
                 st = pyf.stat()
-                parts.append(
-                    f"{pyf.relative_to(pkg).as_posix()}:{st.st_mtime_ns}:{st.st_size}"
-                )
+                parts.append(f"{pyf.relative_to(pkg).as_posix()}:{st.st_mtime_ns}:{st.st_size}")
             except OSError:
                 continue
     except OSError:
@@ -159,9 +156,7 @@ def _collect_code_strings(tree: ast.AST) -> tuple[list[str], list[str]]:
     doc_ids = {
         id(n.body[0].value)
         for n in ast.walk(tree)
-        if isinstance(
-            n, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
-        )
+        if isinstance(n, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
         and n.body
         and isinstance(n.body[0], ast.Expr)
         and isinstance(n.body[0].value, ast.Constant)
@@ -175,9 +170,7 @@ def _collect_code_strings(tree: ast.AST) -> tuple[list[str], list[str]]:
                 all_strings.append(node.value)
         elif isinstance(node, ast.JoinedStr):
             parts = [
-                v.value
-                if isinstance(v, ast.Constant) and isinstance(v.value, str)
-                else None
+                v.value if isinstance(v, ast.Constant) and isinstance(v.value, str) else None
                 for v in node.values
             ]
             all_strings.append("".join(p if p is not None else " " for p in parts))
@@ -189,9 +182,7 @@ def _collect_code_strings(tree: ast.AST) -> tuple[list[str], list[str]]:
                 else list(node.elts)
             )
             container_strings.extend(
-                i.value
-                for i in items
-                if isinstance(i, ast.Constant) and isinstance(i.value, str)
+                i.value for i in items if isinstance(i, ast.Constant) and isinstance(i.value, str)
             )
     return all_strings, container_strings
 

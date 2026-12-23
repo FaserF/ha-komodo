@@ -20,10 +20,7 @@ except ImportError:
 def map_connection_error(exc: Exception) -> str:
     """Map common network/auth exceptions to standard HA config_flow error keys."""
     msg = str(exc).lower()
-    if any(
-        k in msg
-        for k in ("401", "403", "unauthorized", "invalid_auth", "authentication")
-    ):
+    if any(k in msg for k in ("401", "403", "unauthorized", "invalid_auth", "authentication")):
         return "invalid_auth"
     if isinstance(exc, (TimeoutError, OSError)) or any(
         k in msg for k in ("timeout", "connect", "unreachable")
@@ -108,11 +105,7 @@ def build_select_selector(
 
 def build_section(schema: Any, *, collapsed: bool = True) -> Any:
     """Wrap a vol.Schema in a collapsible HA data_entry_flow.section (safe fallback)."""
-    return (
-        _ha_section(schema, {"collapsed": collapsed})
-        if _ha_section is not None
-        else schema
-    )
+    return _ha_section(schema, {"collapsed": collapsed}) if _ha_section is not None else schema
 
 
 def build_panel_deep_link(
