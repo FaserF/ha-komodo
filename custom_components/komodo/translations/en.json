@@ -17,7 +17,9 @@
           "container_cpu": "Enable container CPU sensors",
           "container_memory": "Enable container memory sensors",
           "container_network": "Enable container network sensors",
-          "container_disk": "Enable container disk I/O sensors"
+          "container_disk": "Enable container disk I/O sensors",
+          "key": "API Key",
+          "secret": "API Secret"
         }
       },
       "privacy": {
@@ -33,7 +35,11 @@
     }
   },
   "entity": {
-    "binary_sensor": {},
+    "binary_sensor": {
+      "test": {
+        "name": "Test"
+      }
+    },
     "sensor": {
       "server_state": {
         "name": "Server State"
@@ -103,6 +109,9 @@
       },
       "container_block_write": {
         "name": "{service} Disk Written"
+      },
+      "test": {
+        "name": "Test"
       }
     },
     "switch": {

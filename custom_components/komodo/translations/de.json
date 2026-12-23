@@ -17,7 +17,9 @@
           "container_cpu": "Container-CPU-Sensoren aktivieren",
           "container_memory": "Container-Arbeitsspeicher-Sensoren aktivieren",
           "container_network": "Container-Netzwerk-Sensoren aktivieren",
-          "container_disk": "Container-Festplatten-I/O-Sensoren aktivieren"
+          "container_disk": "Container-Festplatten-I/O-Sensoren aktivieren",
+          "key": "API-Schlüssel",
+          "secret": "API-Secret"
         }
       },
       "privacy": {
@@ -33,7 +35,11 @@
     }
   },
   "entity": {
-    "binary_sensor": {},
+    "binary_sensor": {
+      "test": {
+        "name": "Test"
+      }
+    },
     "sensor": {
       "server_state": {
         "name": "Server Status"
@@ -94,6 +100,18 @@
       },
       "container_block_write": {
         "name": "{service} Festplatte Geschrieben"
+      },
+      "action_state": {
+        "name": "Aktionsstatus"
+      },
+      "build_state": {
+        "name": "Build-Status"
+      },
+      "procedure_state": {
+        "name": "Prozedurstatus"
+      },
+      "test": {
+        "name": "Test"
       }
     },
     "switch": {
@@ -114,6 +132,90 @@
           "container_disk": "Container-Festplatten-I/O-Sensoren aktivieren"
         }
       }
+    }
+  },
+  "services": {
+    "backup_core_database": {
+      "description": "Startet sofort ein Backup der Komodo-Core-Datenbank.",
+      "name": "Core-Datenbank sichern"
+    },
+    "deploy_stack": {
+      "description": "Stellt einen Komodo-Stack per Name oder ID bereit oder aktualisiert ihn.",
+      "fields": {
+        "stack": {
+          "description": "Name oder ID des Komodo-Stacks.",
+          "name": "Stack"
+        }
+      },
+      "name": "Stack bereitstellen"
+    },
+    "global_auto_update": {
+      "description": "Startet einen globalen Auto-Update-Durchlauf für alle Stacks und Deployments in Komodo.",
+      "fields": {
+        "skip_auto_update": {
+          "description": "Erzwingt Updates unabhängig von der Auto-Update-Einstellung der einzelnen Ressourcen.",
+          "name": "Auto-Update-Prüfung überspringen"
+        }
+      },
+      "name": "Globales Auto-Update"
+    },
+    "prune_docker": {
+      "description": "Bereinigt ungenutzte Images, gestoppte Container, Buildx-Cache oder Systemressourcen auf einem Komodo-Server.",
+      "fields": {
+        "prune_type": {
+          "description": "Art der zu bereinigenden Docker-Ressourcen (system, images, containers, volumes, buildx).",
+          "name": "Bereinigungsart"
+        },
+        "server": {
+          "description": "Name oder ID des Komodo-Servers (leer lassen, um alle verbundenen Server zu bereinigen).",
+          "name": "Server"
+        }
+      },
+      "name": "Docker-Ressourcen bereinigen"
+    },
+    "pull_stack": {
+      "description": "Lädt aktualisierte Container-Images für einen Komodo-Stack per Name oder ID.",
+      "fields": {
+        "stack": {
+          "description": "Name oder ID des Komodo-Stacks.",
+          "name": "Stack"
+        }
+      },
+      "name": "Stack-Images laden"
+    },
+    "restart_all_containers": {
+      "description": "Startet alle laufenden Docker-Container auf einem bestimmten Komodo-Server neu.",
+      "fields": {
+        "server": {
+          "description": "Name oder ID des Komodo-Servers.",
+          "name": "Server"
+        }
+      },
+      "name": "Alle Container neu starten"
+    },
+    "rotate_all_server_keys": {
+      "description": "Rotiert die Periphery-Schlüssel auf allen verbundenen Komodo-Servern.",
+      "name": "Alle Serverschlüssel rotieren"
+    },
+    "run_action": {
+      "description": "Führt eine benutzerdefinierte Komodo-Aktion per Name oder ID aus.",
+      "fields": {
+        "action": {
+          "description": "Name oder ID der Komodo-Aktion.",
+          "name": "Aktion"
+        }
+      },
+      "name": "Aktion ausführen"
+    },
+    "run_procedure": {
+      "description": "Führt ein Komodo-Prozedur-Runbook per Name oder ID aus.",
+      "fields": {
+        "procedure": {
+          "description": "Name oder ID der Komodo-Prozedur.",
+          "name": "Prozedur"
+        }
+      },
+      "name": "Prozedur ausführen"
     }
   }
 }

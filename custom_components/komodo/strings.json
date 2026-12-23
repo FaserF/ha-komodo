@@ -9,7 +9,8 @@
           "container_cpu": "Enable container CPU sensors",
           "container_memory": "Enable container memory sensors",
           "container_network": "Enable container network sensors",
-          "container_disk": "Enable container disk I/O sensors"
+          "container_disk": "Enable container disk I/O sensors",
+          "code": "User-Code"
         }
       },
       "privacy": {
