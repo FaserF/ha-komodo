@@ -60,19 +60,20 @@ def create_stack_device_info(
         "default",
     ):
         sw_ver = stack.branch
-    device_info = DeviceInfo(
+    via_kwargs: dict[str, str | tuple[str, str]] = {}
+    if stack.server_id:
+        if not _SUPPORTS_VIA_DEVICE_ID:
+            via_kwargs["via_device"] = (DOMAIN, stack.server_id)
+        elif (server_device_id := server_device_ids.get(stack.server_id)) is not None:
+            via_kwargs["via_device_id"] = server_device_id
+    return DeviceInfo(
         identifiers={(DOMAIN, stack.id)},
         name=stack.name,
         manufacturer="Komodo",
         sw_version=sw_ver,
         configuration_url=config_url,
+        **via_kwargs,  # type: ignore[typeddict-item]
     )
-    if stack.server_id:
-        if not _SUPPORTS_VIA_DEVICE_ID:
-            device_info["via_device"] = (DOMAIN, stack.server_id)  # type: ignore[typeddict-unknown-key]
-        elif (server_device_id := server_device_ids.get(stack.server_id)) is not None:
-            device_info["via_device_id"] = server_device_id
-    return device_info
 
 
 def create_build_device_info(

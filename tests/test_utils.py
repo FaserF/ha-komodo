@@ -217,6 +217,10 @@ def test_derive_changelog_url():
     )
 
 
+def _di_get(info, key: str):
+    return getattr(info, key) if hasattr(info, key) else info[key]
+
+
 def test_create_stack_device_info_configuration_url():
     from unittest.mock import MagicMock
 
@@ -231,22 +235,22 @@ def test_create_stack_device_info_configuration_url():
     info = create_stack_device_info(
         stack, {"srv1": "dev_srv1"}, base_url="https://komodo.example.com"
     )
-    assert info["configuration_url"] == "https://komodo.example.com/stacks/s1"
-    assert info["sw_version"] == "641203c1"
+    assert _di_get(info, "configuration_url") == "https://komodo.example.com/stacks/s1"
+    assert _di_get(info, "sw_version") == "641203c1"
 
     # Without deployed_hash and branch="main", sw_version should be None (no "Firmware: main")
     stack.deployed_hash = None
     info_branch_main = create_stack_device_info(stack, {"srv1": "dev_srv1"})
-    assert info_branch_main["sw_version"] is None
+    assert _di_get(info_branch_main, "sw_version") is None
 
     # With a custom non-default branch, sw_version should be the branch
     stack.branch = "feature/awesome"
     info_branch_custom = create_stack_device_info(stack, {"srv1": "dev_srv1"})
-    assert info_branch_custom["sw_version"] == "feature/awesome"
+    assert _di_get(info_branch_custom, "sw_version") == "feature/awesome"
 
     # Without base_url
     info_no_url = create_stack_device_info(stack, {"srv1": "dev_srv1"})
-    assert info_no_url.get("configuration_url") is None
+    assert _di_get(info_no_url, "configuration_url") is None
 
 
 def test_create_komodo_main_device_info():
@@ -260,12 +264,12 @@ def test_create_komodo_main_device_info():
     coordinator.host_url = "https://komodo.example.com"
 
     info = create_komodo_main_device_info("entry_123", coordinator)
-    assert info["identifiers"] == {(DOMAIN, "entry_123")}
-    assert info["name"] == "Komodo"
-    assert info["manufacturer"] == "Komodo"
-    assert info["model"] == "Fleet Controller"
-    assert info["sw_version"] == "2.3.3"
-    assert info["configuration_url"] == "https://komodo.example.com"
+    assert _di_get(info, "identifiers") == {(DOMAIN, "entry_123")}
+    assert _di_get(info, "name") == "Komodo"
+    assert _di_get(info, "manufacturer") == "Komodo"
+    assert _di_get(info, "model") == "Fleet Controller"
+    assert _di_get(info, "sw_version") == "2.3.3"
+    assert _di_get(info, "configuration_url") == "https://komodo.example.com"
 
 
 def test_derive_changelog_url_advanced():
@@ -352,3 +356,33 @@ async def test_wait_for_completion_failure():
 
     with pytest.raises(HomeAssistantError, match="Test operation failed"):
         await wait_for_completion(client, update, "Test operation")
+
+
+def test_create_stack_device_info_passes_via_device_id_to_constructor(monkeypatch):
+    from unittest.mock import MagicMock
+
+    import custom_components.komodo.utils as komodo_utils
+
+    captured: dict = {}
+
+    class StrictDeviceInfo(dict):
+        def __init__(self, **kwargs):
+            super().__init__(**kwargs)
+            captured.update(kwargs)
+
+        def __setitem__(self, key, value):
+            raise AssertionError(f"Mutated DeviceInfo[{key!r}] instead of constructor kwarg")
+
+    monkeypatch.setattr(komodo_utils, "DeviceInfo", StrictDeviceInfo)
+    monkeypatch.setattr(komodo_utils, "_SUPPORTS_VIA_DEVICE_ID", True)
+
+    stack = MagicMock(
+        id="stk_1",
+        name="My Stack",
+        server_id="srv_1",
+        deployed_hash="abcdef123456",
+        branch="main",
+    )
+    info = create_stack_device_info(stack, {"srv_1": "dev_srv_1"}, base_url="https://komodo.example")
+    assert info["via_device_id"] == "dev_srv_1"
+    assert captured["via_device_id"] == "dev_srv_1"
