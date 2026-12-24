@@ -10,6 +10,8 @@
           "container_memory": "Enable container memory sensors",
           "container_network": "Enable container network sensors",
           "container_disk": "Enable container disk I/O sensors",
+          "registry_update_check": "Enable OCI registry update detection",
+          "github_token": "GitHub token (optional, raises changelog API rate limit)",
           "code": "User-Code"
         }
       },
@@ -213,7 +215,9 @@
           "container_cpu": "Enable container CPU sensors",
           "container_memory": "Enable container memory sensors",
           "container_network": "Enable container network sensors",
-          "container_disk": "Enable container disk I/O sensors"
+          "container_disk": "Enable container disk I/O sensors",
+          "registry_update_check": "Enable OCI registry update detection",
+          "github_token": "GitHub token (optional, raises changelog API rate limit)"
         }
       }
     }

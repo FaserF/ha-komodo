@@ -25,7 +25,10 @@ _LOGGER = logging.getLogger(__name__)
 MUTABLE_BRANCH_TAGS: frozenset[str] = frozenset(
     {"master", "main", "latest", "dev", "edge", "nightly", "snapshot", "canary"}
 )
-_VARIANT_SUFFIX_RE = re.compile(r"-(alpine|slim|bookworm|bullseye|jammy|noble)$", re.I)
+_VARIANT_SUFFIX_RE = re.compile(
+    r"-(?:alpine[\d.]*|slim|bookworm|bullseye|buster|trixie|jammy|noble|focal|dind|rootless|nonroot|distroless|ls\d+)(?:-[a-z0-9.]+)*$",
+    re.I,
+)
 _BRACKET_META_RE = re.compile(r"\s*[\(\[].*?[\)\]]")
 _VER_SPLIT_RE = re.compile(
     r"^([0-9]+(?:\.[0-9]+)*)(?:[-.]?(alpha|a|beta|b|rc|dev|post)([0-9]*))?", re.I
@@ -179,6 +182,7 @@ async def async_fetch_github_release(
     ttl_seconds: int = 3600,
     timeout_seconds: int = 10,
     user_agent: str = "HomeAssistant-FaserF-Integration",
+    github_token: str | None = None,
 ) -> GitHubReleaseCache:
     """Fetch latest GitHub release with ETag caching and 403/429 rate-limit backoff."""
     if not cache.should_fetch(ttl_seconds):
@@ -189,6 +193,8 @@ async def async_fetch_github_release(
         "User-Agent": user_agent,
         "Accept": "application/vnd.github.v3+json",
     }
+    if github_token:
+        headers["Authorization"] = f"Bearer {github_token}"
     if cache.etag:
         headers["If-None-Match"] = cache.etag
 

@@ -6,7 +6,7 @@
     "computers_network.monitoring"
   ],
   "codeowners": [
-    "@dkarv"
+    "@FaserF"
   ],
   "config_flow": true,
   "connectivity": [
@@ -16,10 +16,10 @@
     "http",
     "panel_custom"
   ],
-  "documentation": "https://github.com/dkarv/ha-komodo/blob/main/README.md",
+  "documentation": "https://github.com/FaserF/ha-komodo/blob/main/README.md",
   "integration_type": "device",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/dkarv/ha-komodo/issues",
+  "issue_tracker": "https://github.com/FaserF/ha-komodo/issues",
   "quality_scale": "platinum",
   "requirements": [
     "komodo-api==2.3.3",

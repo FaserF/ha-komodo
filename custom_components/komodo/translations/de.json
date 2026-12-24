@@ -18,6 +18,8 @@
           "container_memory": "Container-Arbeitsspeicher-Sensoren aktivieren",
           "container_network": "Container-Netzwerk-Sensoren aktivieren",
           "container_disk": "Container-Festplatten-I/O-Sensoren aktivieren",
+          "registry_update_check": "OCI-Registry-Update-Erkennung aktivieren",
+          "github_token": "GitHub-Token (optional, erhöht das Changelog-API-Limit)",
           "key": "API-Schlüssel",
           "secret": "API-Secret"
         }
@@ -129,7 +131,9 @@
           "container_cpu": "Container-CPU-Sensoren aktivieren",
           "container_memory": "Container-Arbeitsspeicher-Sensoren aktivieren",
           "container_network": "Container-Netzwerk-Sensoren aktivieren",
-          "container_disk": "Container-Festplatten-I/O-Sensoren aktivieren"
+          "container_disk": "Container-Festplatten-I/O-Sensoren aktivieren",
+          "registry_update_check": "OCI-Registry-Update-Erkennung aktivieren",
+          "github_token": "GitHub-Token (optional, erhöht das Changelog-API-Limit)"
         }
       }
     }

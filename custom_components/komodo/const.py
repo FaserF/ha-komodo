@@ -12,6 +12,11 @@ from homeassistant.const import (
 
 DOMAIN = "komodo"
 CONF_API_SECRET = CONF_CLIENT_SECRET
+CONF_GITHUB_TOKEN = "github_token"
+CONF_REGISTRY_UPDATE_CHECK = "registry_update_check"
+DEFAULT_REGISTRY_UPDATE_CHECK = True
+REGISTRY_CHECK_INTERVAL_SECONDS = 3600
+CONTAINER_META_TTL_SECONDS = 21600
 # Legacy option, replaced by the per-category options below
 CONF_CONTAINER_ENTITIES = "container_entities"
 CONF_CONTAINER_CPU = "container_cpu"

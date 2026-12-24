@@ -279,9 +279,10 @@ def extract_version_from_labels(labels: dict[str, str] | None) -> str | None:
     if not labels:
         return None
 
-    # Priority 1: standard OCI / Docker version labels
+    # Priority 1: standard OCI / Docker / HA addon version labels
     for key in (
         "org.opencontainers.image.version",
+        "io.hass.version",
         "version",
         "image.version",
         "org.label-schema.version",
@@ -320,9 +321,9 @@ def extract_version_from_env(env: list[str] | None, service_name: str | None = N
         return ver
 
     exact_keys = (
-        f"{norm_service}_VERSION",
         "APP_VERSION",
         "APPLICATION_VERSION",
+        f"{norm_service}_VERSION",
         "VERSION",
         "RELEASE",
         "IMAGE_VERSION",
@@ -334,7 +335,22 @@ def extract_version_from_env(env: list[str] | None, service_name: str | None = N
                 return ver
 
     # Fallback to any *_VERSION variable with a semver-like value
-    ignored_tools = ("BUILDX", "COMPOSE", "INIT", "CLI", "WRAPPER")
+    ignored_tools = (
+        "BUILDX",
+        "COMPOSE",
+        "INIT",
+        "CLI",
+        "WRAPPER",
+        "ANTIGRAVITY",
+        "TOKRIM",
+        "NODE",
+        "PYTHON",
+        "NPM",
+        "UV",
+        "PIP",
+        "GO",
+        "RUST",
+    )
     for k, v in env_dict.items():
         k_upper = k.upper()
         if k_upper.endswith("_VERSION") and not any(tool in k_upper for tool in ignored_tools):
@@ -363,7 +379,11 @@ def extract_version_from_image_tag(image: str | None) -> str | None:
 
 
 def parse_vcs_url(url: str | None) -> str | None:
-    """Clean and normalize a VCS/source URL into a browsable HTTP(S) URL."""
+    """Clean and normalize a VCS/source URL into a browsable HTTP(S) repo URL.
+
+    Handles SSH/HTTPS git URLs as well as monorepo /tree/<branch>/<subpath>,
+    /blob/<branch>/<path>, and /releases/... URLs.
+    """
     if not url:
         return None
 
@@ -375,8 +395,11 @@ def parse_vcs_url(url: str | None) -> str | None:
         host, owner, repo = ssh_match.group(1), ssh_match.group(2), ssh_match.group(3)
         return f"https://{host}/{owner}/{repo}"
 
-    # HTTP/HTTPS format: https://github.com/owner/repo(.git)(#ref)
-    http_match = re.search(r"https?://([^/#?]+)/([^/#?]+)/([^/#?]+?)(?:\.git)?(?:[#?].*)?$", u)
+    # HTTP/HTTPS format: https://host/owner/repo(.git)(/tree/...|/blob/...|/releases/...|#ref)
+    http_match = re.search(
+        r"https?://([^/#?]+)/([^/#?]+)/([^/#?]+?)(?:\.git)?(?:/(?:tree|blob|releases|commit|compare)/.*|[#?].*|/)?$",
+        u,
+    )
     if http_match:
         host, owner, repo = http_match.group(1), http_match.group(2), http_match.group(3)
         return f"https://{host}/{owner}/{repo}"
@@ -385,7 +408,7 @@ def parse_vcs_url(url: str | None) -> str | None:
 
 
 _IMAGE_VARIANT_RE = re.compile(
-    r"-(?:alpine[\d.]*|slim|bookworm|bullseye|buster|jammy|noble|focal|dind|rootless|nonroot|distroless)(?:-[a-z0-9.]+)*$",
+    r"-(?:alpine[\d.]*|slim|bookworm|bullseye|buster|trixie|jammy|noble|focal|dind|rootless|nonroot|distroless|ls\d+)(?:-[a-z0-9.]+)*$",
     re.IGNORECASE,
 )
 
@@ -496,7 +519,19 @@ def derive_changelog_url(
         or labels.get("org.label-schema.vcs-url")
         or stack_repo_link
     )
-    if source_candidate:
+    if isinstance(source_candidate, str) and source_candidate.strip():
+        tree_match = re.match(
+            r"^(https?://github\.com/[^/]+/[^/]+)/tree/([^/#?]+)/([^#?]+?)/?$",
+            source_candidate.strip(),
+            re.IGNORECASE,
+        )
+        if tree_match:
+            repo_root, branch, subpath = (
+                tree_match.group(1),
+                tree_match.group(2),
+                tree_match.group(3).strip("/"),
+            )
+            return f"{repo_root}/blob/{branch}/{subpath}/CHANGELOG.md"
         clean_vcs = parse_vcs_url(source_candidate)
         if clean_vcs:
             if "github.com" in clean_vcs:

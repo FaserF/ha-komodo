@@ -1,4 +1,4 @@
-"""Config flow for BWT Perla integration."""
+"""Config flow for Komodo integration."""
 
 import logging
 from typing import Any
@@ -16,8 +16,11 @@ from .config_flow_base import BaseConfigFlow, BaseOptionsFlow
 from .const import (
     CONF_API_KEY,
     CONF_API_SECRET,
+    CONF_GITHUB_TOKEN,
     CONF_HOST,
+    CONF_REGISTRY_UPDATE_CHECK,
     CONTAINER_CATEGORIES,
+    DEFAULT_REGISTRY_UPDATE_CHECK,
     DOMAIN,
     enabled_container_categories,
 )
@@ -44,6 +47,20 @@ def _container_entities_schema(enabled: frozenset[str] = frozenset()):
     return {
         vol.Optional(category, default=category in enabled): bool
         for category in CONTAINER_CATEGORIES
+    }
+
+
+def _update_options_schema(options: dict[str, Any] | None = None):
+    opts = options or {}
+    return {
+        vol.Optional(
+            CONF_REGISTRY_UPDATE_CHECK,
+            default=bool(opts.get(CONF_REGISTRY_UPDATE_CHECK, DEFAULT_REGISTRY_UPDATE_CHECK)),
+        ): bool,
+        vol.Optional(
+            CONF_GITHUB_TOKEN,
+            default=str(opts.get(CONF_GITHUB_TOKEN) or ""),
+        ): str,
     }
 
 
@@ -84,6 +101,11 @@ class ConfigFlow(BaseConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
                 data = dict(user_input)
                 data[CONF_HOST] = info["host"]
                 options = {category: data.pop(category, False) for category in CONTAINER_CATEGORIES}
+                options[CONF_REGISTRY_UPDATE_CHECK] = bool(
+                    data.pop(CONF_REGISTRY_UPDATE_CHECK, DEFAULT_REGISTRY_UPDATE_CHECK)
+                )
+                if gh_tok := str(data.pop(CONF_GITHUB_TOKEN, "") or "").strip():
+                    options[CONF_GITHUB_TOKEN] = gh_tok
                 return await self.async_finish_with_privacy(
                     title=info["title"],
                     data=data,
@@ -129,12 +151,15 @@ class ConfigFlow(BaseConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
                 self.hass.config_entries.async_update_entry(current, data=user_input)
                 await self.hass.config_entries.async_reload(current.entry_id)
                 return self.async_abort(reason="reconfiguration_successful")
-            #            except TODO:
-            #                _LOGGER.exception("Connection error setting up the Komodo Api")
-            #                errors["base"] = "cannot_connect"
-            #            except TODO:
-            #                _LOGGER.exception("Wrong authentication passed to Komodo api")
-            #                errors["base"] = "invalid_auth"
+            except ClientConnectionError:
+                _LOGGER.exception("Connection error reconfiguring Komodo API")
+                errors["base"] = "cannot_connect"
+            except KomodoException as e:
+                _LOGGER.exception("API error reconfiguring Komodo API")
+                if e.code == 401:
+                    errors["base"] = "invalid_auth"
+                else:
+                    errors["base"] = "unknown"
             except Exception:  # pylint: disable=broad-except
                 _LOGGER.exception("Unexpected exception")
                 errors["base"] = "unknown"
@@ -156,11 +181,16 @@ class OptionsFlowHandler(BaseOptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Manage the options."""
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
+            cleaned = dict(user_input)
+            if CONF_GITHUB_TOKEN in cleaned:
+                cleaned[CONF_GITHUB_TOKEN] = str(cleaned[CONF_GITHUB_TOKEN] or "").strip()
+            return self.async_create_entry(data=cleaned)
 
+        schema = {
+            **_container_entities_schema(enabled_container_categories(self.config_entry.options)),
+            **_update_options_schema(dict(self.config_entry.options)),
+        }
         return self.async_show_form(
             step_id="init",
-            data_schema=vol.Schema(  # type: ignore[arg-type]
-                _container_entities_schema(enabled_container_categories(self.config_entry.options))
-            ),
+            data_schema=vol.Schema(schema),  # type: ignore[arg-type]
         )

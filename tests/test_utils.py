@@ -157,6 +157,10 @@ def test_parse_vcs_url():
     assert (
         parse_vcs_url("https://gitlab.com/group/project.git") == "https://gitlab.com/group/project"
     )
+    assert (
+        parse_vcs_url("https://github.com/FaserF/hassio-addons/tree/master/antigravity-headless")
+        == "https://github.com/FaserF/hassio-addons"
+    )
     assert parse_vcs_url(None) is None
 
 
@@ -201,6 +205,15 @@ def test_derive_changelog_url():
     assert (
         derive_changelog_url("myproject:1.0", labels=labels_doc)
         == "https://docs.myproject.org/changelog"
+    )
+
+    # 7. From monorepo /tree/<branch>/<subpath> source label
+    labels_mono = {
+        "org.opencontainers.image.source": "https://github.com/FaserF/hassio-addons/tree/master/antigravity-headless"
+    }
+    assert (
+        derive_changelog_url("ghcr.io/faserf/antigravity-headless:latest", labels=labels_mono)
+        == "https://github.com/FaserF/hassio-addons/blob/master/antigravity-headless/CHANGELOG.md"
     )
 
 

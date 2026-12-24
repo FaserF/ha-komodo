@@ -8,15 +8,17 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_API_KEY, CONF_API_SECRET, CONF_HOST, DOMAIN
+from .const import CONF_API_KEY, CONF_API_SECRET, CONF_GITHUB_TOKEN, CONF_HOST, DOMAIN
 
 TO_REDACT = {
     CONF_API_KEY,
     CONF_API_SECRET,
+    CONF_GITHUB_TOKEN,
     CONF_HOST,
     "api_key",
     "api_secret",
     "client_secret",
+    "github_token",
     "token",
     "password",
     "secret",
@@ -24,6 +26,8 @@ TO_REDACT = {
     "url",
     "ip_address",
 }
+
+ISSUE_KEYS_TO_REDACT = TO_REDACT
 
 
 async def async_get_config_entry_diagnostics(

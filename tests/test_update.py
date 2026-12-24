@@ -198,6 +198,28 @@ def test_update_info_ignores_branch_tag_labels_and_uses_revision_fallback():
     assert uinfo.new_version == "abcdef12"
     assert uinfo.release_url == "https://github.com/FaserF/hassio-addons/commit/abcdef12"
 
+    # When registry label is 'master' but Config.Env has APP_VERSION=1.5.2, prefer 1.5.2
+    uinfo2 = KomodoUpdateInfo(updated_at=100.0, current_version="1.4.0")
+    uinfo2.apply_registry_labels(
+        {
+            "org.opencontainers.image.version": "master",
+            "org.opencontainers.image.revision": "068d2912b39b496c76f2e62dca357d50718940a9",
+            "org.opencontainers.image.source": "https://github.com/FaserF/hassio-addons/tree/master/antigravity-headless",
+        },
+        image="ghcr.io/faserf/antigravity-headless:latest",
+        current_revision="d4e0a1ce",
+        env=["APP_VERSION=1.5.2", "ANTIGRAVITY_VERSION=1.6.1"],
+        service_name="antigravity",
+        digest="sha256:057b32ed",
+    )
+    assert uinfo2.new_version == "1.5.2"
+    assert uinfo2.latest_revision == "068d2912"
+    assert uinfo2.latest_digest == "sha256:057b32ed"
+    assert (
+        uinfo2.release_url
+        == "https://github.com/FaserF/hassio-addons/blob/master/antigravity-headless/CHANGELOG.md"
+    )
+
 
 def test_version_is_newer_and_matching():
     from custom_components.komodo.utils import versions_match

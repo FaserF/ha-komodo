@@ -43,9 +43,19 @@ class KomodoUpdateInfo:
     release_summary: str | None
     release_url: str | None
     release_notes: str | None
+    current_revision: str | None
+    latest_revision: str | None
+    source_url: str | None
+    latest_digest: str | None
+    update_source: str
 
     def __init__(
-        self, updated_at: float, current_version: str = "0", new_version: str = "update available"
+        self,
+        updated_at: float,
+        current_version: str = "0",
+        new_version: str = "update available",
+        *,
+        update_source: str = "komodo",
     ):
         self.current_version = current_version
         self.new_version = new_version
@@ -53,11 +63,27 @@ class KomodoUpdateInfo:
         self.release_summary = None
         self.release_url = None
         self.release_notes = None
+        self.current_revision = None
+        self.latest_revision = None
+        self.source_url = None
+        self.latest_digest = None
+        self.update_source = update_source
 
     def apply_labels(self, labels: dict[str, str]) -> None:
-        """Extract the current version from the container's labels."""
+        """Extract current version, revision, and source URL from container labels."""
         version = extract_version_from_labels(labels)
         self.current_version = version or "0"
+        if rev := extract_revision_from_labels(labels):
+            self.current_revision = rev
+        for key in (
+            "org.opencontainers.image.source",
+            "org.label-schema.vcs-url",
+            "org.opencontainers.image.url",
+        ):
+            if val := labels.get(key):
+                if val.strip().startswith(("http://", "https://", "git@")):
+                    self.source_url = val.strip()
+                    break
 
     def apply_env(self, env: list[str], service_name: str | None = None) -> None:
         """Extract the current version from container environment variables."""
@@ -105,15 +131,39 @@ class KomodoUpdateInfo:
         image: str | None = None,
         stack_repo_link: str | None = None,
         current_revision: str | None = None,
+        env: list[str] | None = None,
+        service_name: str | None = None,
+        digest: str | None = None,
     ) -> None:
-        """Extract latest version and changelog URL from fetched registry labels."""
+        """Extract latest version, revision, and changelog URL from registry config."""
+        if digest:
+            self.latest_digest = digest
+        if rev := extract_revision_from_labels(labels):
+            self.latest_revision = rev
+        if not self.source_url:
+            for key in (
+                "org.opencontainers.image.source",
+                "org.label-schema.vcs-url",
+                "org.opencontainers.image.url",
+            ):
+                if val := labels.get(key):
+                    if val.strip().startswith(("http://", "https://", "git@")):
+                        self.source_url = val.strip()
+                        break
+
         version = extract_version_from_labels(labels)
+        if not version and env:
+            env_ver = extract_version_from_env(env, service_name=service_name)
+            if env_ver and not is_generic_version(env_ver):
+                version = env_ver
+
         if version and is_generic_version(self.new_version):
             self.new_version = version
         elif is_generic_version(self.new_version):
             reg_rev = extract_revision_from_labels(labels)
             if reg_rev and reg_rev != current_revision:
                 self.new_version = reg_rev
+
         if not self.release_url:
             url_ver = self.new_version if not is_generic_version(self.new_version) else version
             self.release_url = derive_changelog_url(
@@ -139,6 +189,7 @@ class KomodoService:
     update_info: KomodoUpdateInfo | None
     labels: dict[str, str]
     env: list[str]
+    update_source: str
 
     def __init__(self, item: StackServiceWithUpdate, update_info: KomodoUpdateInfo | None = None):
         self.name = item.service
@@ -152,10 +203,29 @@ class KomodoService:
         self.stats = None
         self.labels = {}
         self.env = []
+        self.update_source = "komodo"
         if item.update_available:
             self.update_info = update_info
         else:
             self.update_info = None
+
+    @property
+    def installed_revision(self) -> str | None:
+        """Return short commit revision SHA from container labels if available."""
+        return extract_revision_from_labels(self.labels)
+
+    @property
+    def source_url(self) -> str | None:
+        """Return OCI source/VCS URL from container labels if available."""
+        for key in (
+            "org.opencontainers.image.source",
+            "org.label-schema.vcs-url",
+            "org.opencontainers.image.url",
+        ):
+            if val := self.labels.get(key):
+                if val.strip().startswith(("http://", "https://", "git@")):
+                    return val.strip()
+        return None
 
     @property
     def has_container(self) -> bool:
