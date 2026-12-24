@@ -383,6 +383,8 @@ def test_create_stack_device_info_passes_via_device_id_to_constructor(monkeypatc
         deployed_hash="abcdef123456",
         branch="main",
     )
-    info = create_stack_device_info(stack, {"srv_1": "dev_srv_1"}, base_url="https://komodo.example")
+    info = create_stack_device_info(
+        stack, {"srv_1": "dev_srv_1"}, base_url="https://komodo.example"
+    )
     assert info["via_device_id"] == "dev_srv_1"
     assert captured["via_device_id"] == "dev_srv_1"
