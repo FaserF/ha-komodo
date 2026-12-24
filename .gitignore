@@ -3,3 +3,23 @@ __pycache__/
 /dev/.venv/
 node_modules/
 frontend/node_modules/
+
+# Test / coverage / type-check caches
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.vitest/
+test-results/
+playwright-report/
+*.tsbuildinfo
+
+# Crash dumps & core artifacts
+core
+core.[0-9]*
+*.core
+hs_err_pid*
+replay_pid*
