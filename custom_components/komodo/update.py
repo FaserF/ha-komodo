@@ -18,6 +18,7 @@ from .base import KomodoBase
 from .const import DOMAIN
 from .coordinator import KomodoCoordinator
 from .data.service import KomodoService
+from .self_update_base import async_setup_self_update
 from .update_base import FaserFUpdateEntityMixin
 from .update_base import version_is_newer as base_version_is_newer
 from .utils import (
@@ -280,3 +281,4 @@ async def async_setup_entry(
 
     entities = create_update_entities_for_services(komodo.coordinator, entry.entry_id)
     async_add_entities(entities)
+    await async_setup_self_update(hass, entry, async_add_entities)

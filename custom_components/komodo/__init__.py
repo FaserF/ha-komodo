@@ -19,6 +19,7 @@ from .const import (
     enabled_container_categories,
 )
 from .frontend import async_setup_frontend
+from .pii_migration import async_sanitize_entry_and_registry
 from .sensors.container import container_sensor_category
 from .services import async_setup_services, async_unload_services
 from .utils import _SUPPORTS_VIA_DEVICE_ID
@@ -29,6 +30,12 @@ PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.UPDATE, Platform.BUTTON, 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Komodo from a config entry."""
+    await async_sanitize_entry_and_registry(
+        hass,
+        entry,
+        "Komodo",
+        pii_pattern=r"(?i)\.tailnet\.|\.ts\.net\b|\b\d{1,3}(?:\.\d{1,3}){3}\b",
+    )
 
     hass.data.setdefault(DOMAIN, {})
     komodo = KomodoBase(
@@ -70,7 +77,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         server.id: device_reg.async_get_or_create(
             config_entry_id=entry.entry_id,
             identifiers={(DOMAIN, server.id)},
-            name=server.name,
+            name=(
+                server.name.split(".", 1)[0]
+                if "." in (server.name or "")
+                and not (server.name or "").replace(".", "").isdigit()
+                else server.name
+            ),
             manufacturer="Komodo",
             sw_version=server.periphery_version,
             configuration_url=f"{base_url.rstrip('/')}/servers/{server.id}" if base_url else None,

@@ -27,7 +27,7 @@ TO_REDACT = {
     "ip_address",
 }
 
-ISSUE_KEYS_TO_REDACT = TO_REDACT
+ISSUE_KEYS_TO_REDACT = TO_REDACT | {"entry_title", "server_name"}
 
 
 async def async_get_config_entry_diagnostics(
@@ -41,7 +41,6 @@ async def async_get_config_entry_diagnostics(
             "entry_id": entry.entry_id,
             "version": entry.version,
             "domain": entry.domain,
-            "title": entry.title,
             "data": async_redact_data(dict(entry.data), TO_REDACT),
             "options": async_redact_data(dict(entry.options), TO_REDACT),
         },
