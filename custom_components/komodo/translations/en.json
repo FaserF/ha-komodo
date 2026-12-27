@@ -30,7 +30,19 @@
           "key": "API Key",
           "secret": "API Secret"
         },
-        "description": "{start_banner}"
+        "description": "{start_banner}",
+        "data_description": {
+          "host": "Base URL of your Komodo Core instance (e.g. https://komodo.example.com).",
+          "key": "API key generated in Komodo user settings.",
+          "secret": "Matching API secret generated with the API key.",
+          "container_cpu": "Expose per-container CPU usage diagnostic sensors.",
+          "container_memory": "Expose per-container memory usage diagnostic sensors.",
+          "container_network": "Expose per-container network RX/TX diagnostic sensors.",
+          "container_disk": "Expose per-container block I/O diagnostic sensors.",
+          "registry_update_check": "Query OCI registries directly to detect digest/tag updates Komodo omits.",
+          "github_token": "Optional GitHub token to raise release and changelog API rate limits.",
+          "code": "Optional access code when prompted by the authentication flow."
+        }
       },
       "privacy": {
         "title": "Data Processing & Privacy",
@@ -39,6 +51,11 @@
           "privacy_accepted": "I understand and accept this data processing",
           "sentinel_issues_opt_in": "Optional: Share redacted error & diagnostic reports via HA Sentinel",
           "sentinel_analytics_opt_in": "Optional: Share anonymous usage counters via HA Sentinel"
+        },
+        "data_description": {
+          "privacy_accepted": "Required confirmation acknowledging the local and external data flows above.",
+          "sentinel_issues_opt_in": "Opt-in diagnostic issue reporting through HA Sentinel (redacted).",
+          "sentinel_analytics_opt_in": "Opt-in anonymous usage counters through HA Sentinel."
         }
       }
     },
@@ -249,8 +266,19 @@
             "description": "Optional GitHub API token for higher rate limits (5,000 req/h). If HA Sentinel is installed and connected to GitHub, it is used automatically.",
             "data": {
               "github_token": "GitHub Personal Access Token (optional override)"
+            },
+            "data_description": {
+              "github_token": "Optional personal access token overriding HA Sentinel's shared GitHub token."
             }
           }
+        },
+        "data_description": {
+          "container_cpu": "Expose per-container CPU usage diagnostic sensors.",
+          "container_memory": "Expose per-container memory usage diagnostic sensors.",
+          "container_network": "Expose per-container network RX/TX diagnostic sensors.",
+          "container_disk": "Expose per-container block I/O diagnostic sensors.",
+          "registry_update_check": "Query OCI registries directly to detect digest/tag updates Komodo omits.",
+          "github_token": "Optional GitHub token to raise release and changelog API rate limits."
         }
       }
     }

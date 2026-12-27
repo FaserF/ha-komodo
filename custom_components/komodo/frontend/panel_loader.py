@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import inspect
+import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components.http import StaticPathConfig  # type: ignore[attr-defined]
 from homeassistant.core import callback
+
+_LOGGER = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
@@ -70,8 +73,8 @@ async def async_register_ha_panel(
         sig = inspect.signature(panel_custom.async_register_panel)
         if not any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()):
             kwargs = {k: v for k, v in kwargs.items() if k in sig.parameters}
-    except (TypeError, ValueError):
-        pass
+    except (TypeError, ValueError) as err:
+        _LOGGER.debug("Could not inspect async_register_panel signature: %s", err)
 
     if url_path in hass.data.get("frontend_panels", {}):
         frontend.async_remove_panel(hass, url_path, warn_if_unknown=False)

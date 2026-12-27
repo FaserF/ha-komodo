@@ -96,7 +96,7 @@ class KomodoBase:
                 try:
                     await self.ws_task
                 except asyncio.CancelledError:
-                    pass
+                    _LOGGER.debug("Komodo WebSocket task cancelled cleanly")
                 except Exception as err:
                     _LOGGER.debug("Error stopping Komodo WebSocket task: %s", err)
             self.ws_task = None

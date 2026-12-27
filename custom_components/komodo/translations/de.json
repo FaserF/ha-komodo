@@ -30,7 +30,19 @@
           "key": "API-Schlüssel",
           "secret": "API-Secret"
         },
-        "description": "{start_banner}"
+        "description": "{start_banner}",
+        "data_description": {
+          "host": "Basis-URL deiner Komodo-Core-Instanz (z. B. https://komodo.example.com).",
+          "key": "API-Schlüssel aus den Komodo-Benutzereinstellungen.",
+          "secret": "Zugehöriges API-Secret zum API-Schlüssel.",
+          "container_cpu": "Diagnosesensoren für die CPU-Auslastung pro Container aktivieren.",
+          "container_memory": "Diagnosesensoren für die Speichernutzung pro Container aktivieren.",
+          "container_network": "Diagnosesensoren für Netzwerk-RX/TX pro Container aktivieren.",
+          "container_disk": "Diagnosesensoren für Block-I/O pro Container aktivieren.",
+          "registry_update_check": "OCI-Registries direkt abfragen, um fehlende Digest-/Tag-Updates zu erkennen.",
+          "github_token": "Optionaler GitHub-Token zur Erhöhung der Release-/Changelog-API-Limits.",
+          "code": "Optionaler Zugangscode, falls vom Authentifizierungsfluss abgefragt."
+        }
       },
       "privacy": {
         "title": "Datenverarbeitung & Datenschutz",
@@ -39,6 +51,11 @@
           "privacy_accepted": "Ich habe die Datenverarbeitung verstanden und akzeptiere sie",
           "sentinel_issues_opt_in": "Optional: Geschwärzte Fehler- & Diagnoseberichte über HA Sentinel teilen",
           "sentinel_analytics_opt_in": "Optional: Anonyme Nutzungszähler über HA Sentinel teilen"
+        },
+        "data_description": {
+          "privacy_accepted": "Erforderliche Bestätigung der oben genannten lokalen und externen Datenflüsse.",
+          "sentinel_issues_opt_in": "Optionale, geschwärzte Diagnoseberichte über HA Sentinel teilen.",
+          "sentinel_analytics_opt_in": "Optionale, anonyme Nutzungszähler über HA Sentinel teilen."
         }
       }
     },
@@ -165,8 +182,19 @@
             "description": "Optionaler GitHub-API-Token für höhere Limits (5.000 Anfr./h). Wenn HA Sentinel installiert und mit GitHub verbunden ist, wird es automatisch genutzt.",
             "data": {
               "github_token": "GitHub Personal Access Token (optionales Override)"
+            },
+            "data_description": {
+              "github_token": "Optionaler Personal Access Token, der den geteilten HA-Sentinel-GitHub-Token überschreibt."
             }
           }
+        },
+        "data_description": {
+          "container_cpu": "Diagnosesensoren für die CPU-Auslastung pro Container aktivieren.",
+          "container_memory": "Diagnosesensoren für die Speichernutzung pro Container aktivieren.",
+          "container_network": "Diagnosesensoren für Netzwerk-RX/TX pro Container aktivieren.",
+          "container_disk": "Diagnosesensoren für Block-I/O pro Container aktivieren.",
+          "registry_update_check": "OCI-Registries direkt abfragen, um fehlende Digest-/Tag-Updates zu erkennen.",
+          "github_token": "Optionaler GitHub-Token zur Erhöhung der Release-/Changelog-API-Limits."
         }
       }
     }
