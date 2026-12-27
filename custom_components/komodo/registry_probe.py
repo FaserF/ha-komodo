@@ -27,6 +27,34 @@ _ACCEPT_MANIFEST = (
 )
 _WWW_AUTH_PARAM_RE = re.compile(r'([a-zA-Z]+)="([^"]*)"')
 _DEFAULT_CACHE_TTL = 3600
+_NEGATIVE_CACHE_TTL = 120
+
+
+def normalize_arch(arch: str | None) -> str:
+    """Normalize CPU architecture strings to OCI platform arch ('amd64'/'arm64')."""
+    low = (arch or "").strip().lower()
+    if low in ("aarch64", "arm64", "armv8", "armv8l"):
+        return "arm64"
+    if low in ("x86_64", "amd64", "x64"):
+        return "amd64"
+    if "arm" in low:
+        return "arm64"
+    return "amd64"
+
+
+def short_digest(digest: str | None, length: int = 8) -> str | None:
+    """Return compact 'sha256:<hex>' prefix for human-readable version comparison."""
+    if not digest:
+        return None
+    raw = digest.strip()
+    if "@sha256:" in raw:
+        raw = raw.split("@sha256:", 1)[1]
+    elif raw.startswith("sha256:"):
+        raw = raw.split(":", 1)[1]
+    hex_part = raw.strip().lower()
+    if len(hex_part) >= 7 and all(c in "0123456789abcdef" for c in hex_part[:7]):
+        return f"sha256:{hex_part[:length]}"
+    return None
 
 
 @dataclass(slots=True)
@@ -47,6 +75,7 @@ class RegistryImageInfo:
     ref: RegistryImageRef
     index_digest: str | None = None
     platform_digest: str | None = None
+    created: str | None = None
     labels: dict[str, str] = field(default_factory=dict)
     env: list[str] = field(default_factory=list)
 
@@ -54,6 +83,11 @@ class RegistryImageInfo:
     def digests(self) -> set[str]:
         """Return all known remote digests (index and platform manifest)."""
         return {d for d in (self.index_digest, self.platform_digest) if d}
+
+    @property
+    def best_short_digest(self) -> str | None:
+        """Return preferred short digest ('sha256:xxxxxxxx')."""
+        return short_digest(self.platform_digest or self.index_digest)
 
 
 def parse_registry_image(image: str | None) -> RegistryImageRef | None:
@@ -116,10 +150,14 @@ def _extract_local_digest_hashes(digests: list[str] | None) -> set[str]:
 class RegistryProbeClient:
     """Cached async OCI Distribution v2 client."""
 
-    def __init__(self, cache_ttl: int = _DEFAULT_CACHE_TTL) -> None:
+    def __init__(
+        self, cache_ttl: int = _DEFAULT_CACHE_TTL, negative_cache_ttl: int = _NEGATIVE_CACHE_TTL
+    ) -> None:
         self.cache_ttl = cache_ttl
+        self.negative_cache_ttl = negative_cache_ttl
         self._info_cache: dict[str, tuple[float, RegistryImageInfo | None]] = {}
         self._token_cache: dict[str, tuple[float, str]] = {}
+        self._dockerhub_source_cache: dict[str, tuple[float, str | None]] = {}
 
     def _cache_key(self, ref: RegistryImageRef, arch: str) -> str:
         return f"{ref.api_host}/{ref.repository}:{ref.tag}:{arch}"
@@ -245,10 +283,11 @@ class RegistryProbeClient:
         if not ref:
             return None
 
-        key = self._cache_key(ref, preferred_arch)
+        key = self._cache_key(ref, normalize_arch(preferred_arch))
         now = time.monotonic()
         if not force and (cached := self._info_cache.get(key)):
-            if (now - cached[0]) < self.cache_ttl:
+            ttl = self.cache_ttl if cached[1] is not None else self.negative_cache_ttl
+            if (now - cached[0]) < ttl:
                 return cached[1]
 
         manifest_url = f"https://{ref.api_host}/v2/{ref.repository}/manifests/{ref.tag}"
@@ -278,7 +317,8 @@ class RegistryProbeClient:
                     e
                     for e in entries
                     if (e.get("platform") or {}).get("os") == "linux"
-                    and (e.get("platform") or {}).get("architecture") == preferred_arch
+                    and (e.get("platform") or {}).get("architecture")
+                    == normalize_arch(preferred_arch)
                 ),
                 None,
             ) or next(
@@ -315,7 +355,10 @@ class RegistryProbeClient:
             )
             if blob_resp is not None and blob_resp.status == 200 and blob_raw:
                 try:
-                    cfg_data = (json.loads(blob_raw)).get("config") or {}
+                    blob_json = json.loads(blob_raw)
+                    if isinstance(blob_json.get("created"), str):
+                        info.created = blob_json["created"]
+                    cfg_data = blob_json.get("config") or {}
                     raw_labels = cfg_data.get("Labels")
                     if isinstance(raw_labels, dict):
                         info.labels = {str(k): str(v) for k, v in raw_labels.items()}
@@ -327,6 +370,37 @@ class RegistryProbeClient:
 
         self._info_cache[key] = (now, info)
         return info
+
+    async def fetch_dockerhub_source_url(
+        self, session: aiohttp.ClientSession, image: str | None
+    ) -> str | None:
+        """Best-effort lookup of a GitHub repository URL from Docker Hub metadata."""
+        ref = parse_registry_image(image)
+        if not ref or ref.registry != "docker.io":
+            return None
+        now = time.monotonic()
+        cached = self._dockerhub_source_cache.get(ref.repository)
+        if cached and (now - cached[0]) < (
+            self.cache_ttl if cached[1] else self.negative_cache_ttl
+        ):
+            return cached[1]
+
+        url = f"https://hub.docker.com/v2/repositories/{ref.repository}/"
+        found: str | None = None
+        try:
+            async with session.get(url, timeout=aiohttp.ClientTimeout(total=8)) as resp:
+                if resp.status == 200:
+                    data = await resp.json()
+                    blob = f"{data.get('description', '')}\n{data.get('full_description', '')}"
+                    if m := re.search(
+                        r"https?://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)", blob
+                    ):
+                        repo_slug = m.group(1).rstrip(").,;\"'").removesuffix(".git")
+                        found = f"https://github.com/{repo_slug}"
+        except (TimeoutError, aiohttp.ClientError, ValueError) as err:
+            _LOGGER.debug("Docker Hub source lookup failed for %s: %s", ref.repository, err)
+        self._dockerhub_source_cache[ref.repository] = (now, found)
+        return found
 
     async def digest_differs(
         self,

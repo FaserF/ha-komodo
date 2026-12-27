@@ -138,13 +138,24 @@ class KomodoUpdateEntity(
         if not service:
             return {}
         info = service.update_info
+        stack = self.coordinator.data.stacks.get(self._stack_id) if self.coordinator.data else None
+        srv = (
+            self.coordinator.data.servers.get(stack.server_id)
+            if (self.coordinator.data and stack and stack.server_id)
+            else None
+        )
         return {
             "stack_name": self._stack_name,
             "service_name": self._service_name,
             "image": service.effective_image or service.image,
             "installed_revision": service.installed_revision,
             "latest_revision": info.latest_revision if info else None,
+            "installed_digest": service.installed_digest,
+            "latest_digest": info.latest_digest if info else None,
+            "architecture": srv.architecture if srv else None,
+            "created_at": info.latest_created_at if info else None,
             "source_url": (info.source_url if info and info.source_url else service.source_url),
+            "changelog_source": info.changelog_source if info else None,
             "update_source": info.update_source if info else service.update_source,
         }
 
@@ -273,12 +284,137 @@ def create_update_entities_for_services(
     return entities
 
 
+class KomodoDeploymentUpdateEntity(
+    FaserFUpdateEntityMixin, CoordinatorEntity[KomodoCoordinator], UpdateEntity
+):
+    """Update entity for a standalone Komodo Docker deployment."""
+
+    _attr_supported_features = (
+        UpdateEntityFeature.INSTALL
+        | UpdateEntityFeature.RELEASE_NOTES
+        | UpdateEntityFeature.PROGRESS
+    )
+
+    def __init__(
+        self,
+        coordinator: KomodoCoordinator,
+        item_id: str,
+        deployment_id: str,
+        deployment_name: str,
+        device_info: DeviceInfo,
+    ) -> None:
+        """Initialize the deployment update entity."""
+        super().__init__(coordinator)
+        self._deployment_id = deployment_id
+        self._deployment_name = deployment_name
+        self._attr_unique_id = f"{item_id}_deployment_update"
+        self._attr_device_info = device_info
+        self._attr_name = f"{deployment_name} Deployment"
+        self._update_attrs()
+
+    def _find_deployment(self):
+        return (
+            self.coordinator.data.deployments.get(self._deployment_id)
+            if self.coordinator.data
+            else None
+        )
+
+    @property
+    def has_update(self) -> bool:
+        dep = self._find_deployment()
+        return bool(dep and dep.update_available)
+
+    def _update_attrs(self) -> None:
+        dep = self._find_deployment()
+        if not dep:
+            self._attr_installed_version = None
+            self._attr_latest_version = None
+            self._attr_release_url = None
+            return
+        self._attr_installed_version = dep.installed_version or dep.image or "0"
+        self._attr_latest_version = dep.latest_version or (
+            "update available" if dep.update_available else self._attr_installed_version
+        )
+        self._attr_release_url = derive_changelog_url(
+            image=dep.image, version=self._attr_latest_version
+        )
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        dep = self._find_deployment()
+        if not dep:
+            return {}
+        return {"deployment_id": dep.id, "image": dep.image, "state": dep.state}
+
+    async def async_install(self, version: str | None, backup: bool, **kwargs: Any) -> None:
+        """Pull and redeploy a standalone Komodo deployment."""
+        import komodo_api.types as kt
+
+        self._attr_in_progress = True
+        self._attr_update_percentage = 20
+        self.async_write_ha_state()
+        try:
+            pull_fn = getattr(self.coordinator.my_api.execute, "pullDeployment", None)
+            pull_cls = getattr(kt, "PullDeployment", None)
+            if callable(pull_fn) and pull_cls:
+                upd = await pull_fn(pull_cls(deployment=self._deployment_id))
+                await wait_for_completion(
+                    self.coordinator.my_api, upd, f"Pull {self._deployment_name}"
+                )
+            self._attr_update_percentage = 60
+            self.async_write_ha_state()
+            deploy_fn = getattr(self.coordinator.my_api.execute, "deploy", None)
+            deploy_cls = getattr(kt, "Deploy", None)
+            if callable(deploy_fn) and deploy_cls:
+                upd = await deploy_fn(deploy_cls(deployment=self._deployment_id))
+                await wait_for_completion(
+                    self.coordinator.my_api, upd, f"Deploy {self._deployment_name}"
+                )
+        finally:
+            self._attr_in_progress = False
+            self._attr_update_percentage = None
+            await self.coordinator.async_refresh()
+            self.async_write_ha_state()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._update_attrs()
+        self.async_write_ha_state()
+
+
+def create_update_entities_for_deployments(
+    coordinator: KomodoCoordinator,
+    entry_id: str,
+) -> list[KomodoDeploymentUpdateEntity]:
+    """Create update entities for standalone Komodo deployments."""
+    from .utils import create_komodo_main_device_info
+
+    entities: list[KomodoDeploymentUpdateEntity] = []
+    if not coordinator.data or not coordinator.data.deployments:
+        return entities
+    main_dev = create_komodo_main_device_info(entry_id, coordinator)
+    for dep in coordinator.data.deployments.values():
+        entities.append(
+            KomodoDeploymentUpdateEntity(
+                coordinator=coordinator,
+                item_id=f"{entry_id}_{dep.id}",
+                deployment_id=dep.id,
+                deployment_name=dep.name,
+                device_info=main_dev,
+            )
+        )
+    return entities
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     """Setup update platform."""
     komodo: KomodoBase = hass.data[DOMAIN][entry.entry_id]
 
-    entities = create_update_entities_for_services(komodo.coordinator, entry.entry_id)
+    entities: list[UpdateEntity] = [
+        *create_update_entities_for_services(komodo.coordinator, entry.entry_id),
+        *create_update_entities_for_deployments(komodo.coordinator, entry.entry_id),
+    ]
     async_add_entities(entities)
     await async_setup_self_update(hass, entry, async_add_entities)

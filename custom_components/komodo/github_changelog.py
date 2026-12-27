@@ -28,7 +28,7 @@ _GITHUB_HOST_RE = re.compile(
     re.IGNORECASE,
 )
 _HEADING_RE = re.compile(
-    r"^#{2,3}\s+\[?v?(?P<ver>\d+(?:\.\d+)+(?:[-.][0-9A-Za-z.-]+)?)\]?(?:\s|$|\()",
+    r"^#{2,3}\s+\[?(?:dev[_-])?v?(?P<ver>\d+(?:\.\d+)+(?:[-._][0-9A-Za-z._-]+)?)\]?(?:\s|$|\()",
     re.MULTILINE,
 )
 _HEX_SHA_RE = re.compile(r"^[0-9a-f]{7,40}$", re.IGNORECASE)
@@ -427,7 +427,7 @@ class GitHubChangelogClient:
             ):
                 return res
 
-        return None
+        return await self._try_recent_commits(session, source)
 
     async def _try_changelog_md(
         self,
@@ -541,4 +541,45 @@ class GitHubChangelogClient:
             summary=f"{len(commits)} commit(s): {old_short} → {new_short}",
             url=compare_url,
             source="github_compare",
+        )
+
+    async def _try_recent_commits(
+        self,
+        session: aiohttp.ClientSession,
+        source: GitHubSource,
+    ) -> ChangelogResult | None:
+        """Fallback to recent commits when CHANGELOG.md, Releases, and Compare are absent."""
+        api_url = f"https://api.github.com/repos/{source.full_name}/commits?per_page=8"
+        if source.clean_subpath:
+            api_url += f"&path={source.clean_subpath}"
+        data = await self._fetch_api_json(session, api_url)
+        if not isinstance(data, list) or not data:
+            return None
+
+        lines = [f"### Recent commits on `{source.full_name}`", ""]
+        latest_sha = ""
+        latest_msg = ""
+        for commit in data[:8]:
+            if not isinstance(commit, dict):
+                continue
+            sha = str(commit.get("sha") or "")[:7]
+            msg = str((commit.get("commit") or {}).get("message") or "").splitlines()[0].strip()
+            c_url = str(commit.get("html_url") or "")
+            if sha and msg:
+                if not latest_sha:
+                    latest_sha, latest_msg = sha, msg
+                lines.append(f"- [`{sha}`]({c_url}) {msg}" if c_url else f"- `{sha}` {msg}")
+        if not latest_sha:
+            return None
+        commits_url = (
+            f"{source.repo_url}/commits/{source.ref or 'HEAD'}/{source.clean_subpath}"
+            if source.clean_subpath
+            else f"{source.repo_url}/commits"
+        )
+        lines.extend(["", f"[View commits on GitHub]({commits_url})"])
+        return ChangelogResult(
+            markdown="\n".join(lines),
+            summary=f"{latest_sha}: {latest_msg}"[:180],
+            url=commits_url,
+            source="github_commits",
         )

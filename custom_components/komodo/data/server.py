@@ -6,6 +6,25 @@ from komodo_api.types import (
 )
 
 
+def _infer_architecture(item: ResourceListItem[ServerListItem]) -> str | None:
+    """Infer CPU architecture ('arm64'/'amd64') from server info or host metadata."""
+    info = getattr(item, "info", None)
+    for attr in ("arch", "architecture"):
+        raw = getattr(info, attr, None)
+        if isinstance(raw, str) and raw.strip():
+            low = raw.lower()
+            return "arm64" if ("arm" in low or "aarch" in low) else "amd64"
+    stats = getattr(info, "stats", None)
+    raw_arch = getattr(stats, "architecture", None) or getattr(stats, "arch", None)
+    if isinstance(raw_arch, str) and raw_arch.strip():
+        low = raw_arch.lower()
+        return "arm64" if ("arm" in low or "aarch" in low) else "amd64"
+    name_low = (getattr(item, "name", "") or "").lower()
+    if any(tok in name_low for tok in ("arm64", "aarch64", "oracle", "rpi", "raspberry")):
+        return "arm64"
+    return "amd64"
+
+
 class KomodoServer:
     """Wrapper for a server list item returned from the API."""
 
@@ -22,6 +41,7 @@ class KomodoServer:
     disk_used_gb: float | None
     disk_total_gb: float | None
     load_average_1m: float | None
+    architecture: str | None
 
     is_unknown: bool
 
@@ -34,6 +54,7 @@ class KomodoServer:
         self.stack_count = 0
         self.service_count = 0
         self.periphery_version = item.info.version
+        self.architecture = _infer_architecture(item)
         self._reset_stats()
         if item.info.stats:
             self.set_stats(item.info.stats)
@@ -117,5 +138,6 @@ class KomodoServer:
         self.stack_count = 0
         self.service_count = 0
         self.periphery_version = None
+        self.architecture = None
         self._reset_stats()
         return self

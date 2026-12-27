@@ -28,6 +28,10 @@ prune_docker:
               value: "volumes"
             - label: "Buildx Cache"
               value: "buildx"
+            - label: "Unused Networks"
+              value: "networks"
+            - label: "Docker Builders"
+              value: "builders"
 
 restart_all_containers:
   name: Restart All Containers
@@ -106,5 +110,69 @@ deploy_stack:
       description: The Komodo stack name or ID.
       required: true
       example: "jarvis"
+      selector:
+        text:
+
+check_all_updates:
+  name: Check All Updates
+  description: Actively check all Komodo stacks and deployments for pending Docker image updates and clear local caches.
+
+deploy_stack_if_changed:
+  name: Deploy Stack If Changed
+  description: Deploy a Komodo stack only when its image digest or configuration changed.
+  fields:
+    stack:
+      name: Stack
+      required: true
+      selector:
+        text:
+
+batch_deploy_if_changed:
+  name: Batch Deploy Changed Stacks
+  description: Deploy all Komodo stacks matching an optional pattern when changes are detected.
+  fields:
+    pattern:
+      name: Pattern
+      required: false
+      selector:
+        text:
+
+pull_repo:
+  name: Pull Repository
+  description: Pull latest Git commits for a Komodo repository resource.
+  fields:
+    repo:
+      name: Repository
+      required: true
+      selector:
+        text:
+
+pull_deployment:
+  name: Pull Deployment
+  description: Pull the latest container image for a standalone Komodo deployment.
+  fields:
+    deployment:
+      name: Deployment
+      required: true
+      selector:
+        text:
+
+deploy_deployment:
+  name: Deploy Standalone Deployment
+  description: Deploy or redeploy a standalone Komodo Docker deployment.
+  fields:
+    deployment:
+      name: Deployment
+      required: true
+      selector:
+        text:
+
+run_build:
+  name: Run Build
+  description: Trigger a Komodo image build pipeline by name or ID.
+  fields:
+    build:
+      name: Build
+      required: true
       selector:
         text:

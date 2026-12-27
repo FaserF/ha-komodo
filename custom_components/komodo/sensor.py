@@ -14,6 +14,7 @@ from .sensors.build import create_build_sensors
 from .sensors.container import create_container_sensors
 from .sensors.server import create_server_sensors
 from .sensors.stack import create_stack_sensors
+from .sensors.updates import create_update_summary_sensors
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -32,6 +33,7 @@ async def async_setup_entry(
         + create_alert_sensors(komodo.coordinator, entry.entry_id)
         + create_build_sensors(komodo.coordinator, entry.entry_id)
         + create_automation_sensors(komodo.coordinator, entry.entry_id)
+        + create_update_summary_sensors(komodo.coordinator, entry.entry_id)
         + create_container_sensors(
             komodo.coordinator,
             entry.entry_id,

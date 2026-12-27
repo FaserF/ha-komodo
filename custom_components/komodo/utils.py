@@ -271,29 +271,63 @@ def extract_revision_from_labels(labels: dict[str, str] | None) -> str | None:
     return None
 
 
+def _extract_app_specific_label_version(labels: dict[str, str]) -> str | None:
+    """Return app-prefixed '*.version' label values (e.g. 'c4ai.version') when present."""
+    ignored_prefixes = (
+        "org.opencontainers.",
+        "org.label-schema.",
+        "com.docker.",
+        "io.buildah.",
+        "io.containerd.",
+        "org.python.",
+        "org.node.",
+    )
+    for key, raw_val in labels.items():
+        low = key.strip().lower()
+        if not low.endswith(".version"):
+            continue
+        if any(low.startswith(prefix) for prefix in ignored_prefixes):
+            continue
+        if low in ("image.version", "io.hass.version"):
+            continue
+        val = str(raw_val or "").strip()
+        if val and not is_generic_version(val) and re.search(r"\d", val):
+            return val
+    return None
+
+
 def extract_version_from_labels(labels: dict[str, str] | None) -> str | None:
     """Extract a software version from standard container labels.
 
-    Ignores placeholder values and mutable branch tags (e.g. 'master', 'main', 'latest')
-    so callers can resolve a real SemVer via releaseprobe or fall back to revision SHA.
+    Prefers OCI and app-specific '<app>.version' labels over generic 'version: 1.0'
+    stubs, and ignores placeholder values and mutable branch tags.
     """
     if not labels:
         return None
 
-    # Priority 1: standard OCI / Docker / HA addon version labels
+    # Priority 1: standard OCI / HA addon version labels
     for key in (
         "org.opencontainers.image.version",
         "io.hass.version",
-        "version",
-        "image.version",
         "org.label-schema.version",
+        "image.version",
     ):
         if val := labels.get(key):
             val = val.strip()
             if val and not is_generic_version(val):
                 return val
 
-    # Priority 2: LinuxServer.io build_version format
+    # Priority 2: app-specific '*.version' (e.g. 'c4ai.version=0.9.7' beats generic 'version=1.0')
+    if app_ver := _extract_app_specific_label_version(labels):
+        return app_ver
+
+    # Priority 3: generic 'version' label
+    if val := labels.get("version"):
+        val = val.strip()
+        if val and not is_generic_version(val):
+            return val
+
+    # Priority 4: LinuxServer.io build_version format
     if bv := labels.get("build_version"):
         m = re.search(r"version:-\s*([^\s]+)", bv, re.IGNORECASE)
         if m:

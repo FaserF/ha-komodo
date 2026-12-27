@@ -41,8 +41,8 @@ from .const import (
 )
 from .data.komodo_data import KomodoData
 from .data.service import KomodoService, KomodoUpdateInfo
-from .github_changelog import GitHubChangelogClient, infer_github_source
-from .registry_probe import RegistryProbeClient
+from .github_changelog import GitHubChangelogClient, infer_github_source, parse_github_source
+from .registry_probe import RegistryProbeClient, short_digest
 from .update_base import version_is_newer as base_version_is_newer
 from .utils import (
     derive_changelog_url,
@@ -133,6 +133,22 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                     self.my_api.read.listProcedures(ListProcedures(limit=0)),
                     self.my_api.read.listActions(ListActions(limit=0)),
                 ]
+                extra_calls: list[tuple[str, Any]] = []
+                for label, method_name, type_name, kw in (
+                    ("deployments", "listDeployments", "ListDeployments", {"limit": 0}),
+                    ("repos", "listRepos", "ListRepos", {"limit": 0}),
+                    ("updates", "listUpdates", "ListUpdates", {}),
+                ):
+                    fn = getattr(self.my_api.read, method_name, None)
+                    if callable(fn):
+                        try:
+                            import komodo_api.types as _kt
+
+                            req_cls = getattr(_kt, type_name, None)
+                            tasks.append(fn(req_cls(**kw)) if req_cls else fn())
+                            extra_calls.append((label, len(tasks) - 1))
+                        except Exception as err:  # noqa: BLE001
+                            _LOGGER.debug("Skipping optional Komodo %s fetch: %s", label, err)
                 responses = await asyncio.gather(*tasks, return_exceptions=True)
                 data = KomodoData()
 
@@ -162,6 +178,17 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                             _LOGGER.debug("Error fetching %s: %s", label, responses[idx])
                         else:
                             adder(responses[idx])
+                extra_adders = {
+                    "deployments": data.add_deployments,
+                    "repos": data.add_repos,
+                    "updates": data.add_updates,
+                }
+                for label, idx in extra_calls:
+                    if len(responses) > idx:
+                        if isinstance(responses[idx], Exception):
+                            _LOGGER.debug("Error fetching %s: %s", label, responses[idx])
+                        else:
+                            extra_adders[label](responses[idx])
         except TimeoutError as err:
             raise UpdateFailedUnreachable("Timeout communicating with Komodo API") from err
 
@@ -228,8 +255,12 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                     continue
 
                 cache_ttl = (
-                    900
-                    if previous_update_info and is_generic_version(previous_update_info.new_version)
+                    120
+                    if previous_update_info
+                    and (
+                        is_generic_version(previous_update_info.new_version)
+                        or not previous_update_info.release_summary
+                    )
                     else 7200
                 )
                 if (
@@ -308,8 +339,15 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                     return
 
                 session = async_get_clientsession(self.hass)
+                stack = self.data.stacks.get(stack_id) if self.data else None
+                srv = (
+                    self.data.servers.get(stack.server_id)
+                    if (self.data and stack and stack.server_id)
+                    else None
+                )
+                pref_arch = srv.architecture if srv and srv.architecture else "amd64"
                 differs, remote_info = await self._registry_probe.digest_differs(
-                    session, effective_img, service.image_digests
+                    session, effective_img, service.image_digests, preferred_arch=pref_arch
                 )
                 has_update = False
                 if differs and remote_info:
@@ -404,6 +442,13 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
 
             stack = self.data.stacks.get(stack_id) if self.data else None
             stack_repo_link = getattr(stack, "repo_link", None) if stack else None
+            srv = (
+                self.data.servers.get(stack.server_id)
+                if (self.data and stack and stack.server_id)
+                else None
+            )
+            pref_arch = srv.architecture if srv and srv.architecture else "amd64"
+            update_info.installed_digest = service.installed_digest
             effective_img = service.effective_image
             session = async_get_clientsession(self.hass)
             remote_labels: dict[str, str] = {}
@@ -417,16 +462,24 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                     stack_repo_link=stack_repo_link,
                     service_name=service.name,
                     prefetched_remote=prefetched_remote,
+                    preferred_arch=pref_arch,
                 )
 
             merged_labels = {**labels, **remote_labels}
-            # Resolve rich changelog markdown (CHANGELOG.md -> GitHub Releases -> Compare)
+            # Resolve rich changelog markdown (CHANGELOG.md -> GitHub Releases -> Compare -> Commits)
             if not update_info.release_notes:
                 gh_src = infer_github_source(
                     image=effective_img or service.image,
                     labels=merged_labels,
                     stack_repo_link=stack_repo_link,
                 )
+                if gh_src is None and effective_img:
+                    if dh_url := await self._registry_probe.fetch_dockerhub_source_url(
+                        session, effective_img
+                    ):
+                        if not update_info.source_url:
+                            update_info.source_url = dh_url
+                        gh_src = parse_github_source(dh_url)
                 if gh_src:
                     cl_res = await self._github_changelog.resolve_changelog(
                         session,
@@ -445,6 +498,7 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                     )
                     if cl_res:
                         update_info.release_notes = cl_res.markdown
+                        update_info.changelog_source = cl_res.source
                         if not update_info.release_summary and cl_res.summary:
                             update_info.release_summary = cl_res.summary
                         if cl_res.url:
@@ -479,7 +533,18 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                 or update_info.new_version == update_info.current_version
                 or versions_match(update_info.current_version, update_info.new_version)
             ):
-                if update_info.current_version and not is_generic_version(
+                new_short = short_digest(update_info.latest_digest)
+                old_short = short_digest(update_info.installed_digest)
+                if new_short and new_short != old_short:
+                    update_info.new_version = new_short
+                    if is_generic_version(update_info.current_version) and old_short:
+                        update_info.current_version = old_short
+                elif (
+                    update_info.latest_revision
+                    and update_info.latest_revision != update_info.current_revision
+                ):
+                    update_info.new_version = update_info.latest_revision
+                elif update_info.current_version and not is_generic_version(
                     update_info.current_version
                 ):
                     update_info.new_version = f"{update_info.current_version} (update available)"
@@ -522,6 +587,7 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
         stack_repo_link: str | None = None,
         service_name: str | None = None,
         prefetched_remote: Any = None,
+        preferred_arch: str = "amd64",
     ) -> dict[str, str]:
         """Query releaseprobe and OCI registry config (labels + env)."""
         if not image or image.startswith("sha256:"):
@@ -565,7 +631,9 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
             if remote_info is None:
                 try:
                     session = async_get_clientsession(self.hass)
-                    remote_info = await self._registry_probe.fetch_image_info(session, image)
+                    remote_info = await self._registry_probe.fetch_image_info(
+                        session, image, preferred_arch=preferred_arch
+                    )
                 except Exception as err:
                     _LOGGER.debug("OCI registry config fetch failed for %s: %s", image, err)
             if remote_info is not None:
@@ -577,7 +645,8 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                     current_revision=extract_revision_from_labels(labels),
                     env=remote_info.env,
                     service_name=service_name,
-                    digest=remote_info.index_digest or remote_info.platform_digest,
+                    digest=remote_info.platform_digest or remote_info.index_digest,
+                    created=remote_info.created,
                 )
             else:
                 try:

@@ -47,6 +47,9 @@ class KomodoUpdateInfo:
     latest_revision: str | None
     source_url: str | None
     latest_digest: str | None
+    installed_digest: str | None
+    latest_created_at: str | None
+    changelog_source: str | None
     update_source: str
 
     def __init__(
@@ -67,6 +70,9 @@ class KomodoUpdateInfo:
         self.latest_revision = None
         self.source_url = None
         self.latest_digest = None
+        self.installed_digest = None
+        self.latest_created_at = None
+        self.changelog_source = None
         self.update_source = update_source
 
     def apply_labels(self, labels: dict[str, str]) -> None:
@@ -134,10 +140,15 @@ class KomodoUpdateInfo:
         env: list[str] | None = None,
         service_name: str | None = None,
         digest: str | None = None,
+        created: str | None = None,
     ) -> None:
         """Extract latest version, revision, and changelog URL from registry config."""
         if digest:
             self.latest_digest = digest
+        if created:
+            self.latest_created_at = created
+        elif lbl_created := labels.get("org.opencontainers.image.created"):
+            self.latest_created_at = lbl_created.strip()
         if rev := extract_revision_from_labels(labels):
             self.latest_revision = rev
         if not self.source_url:
@@ -273,6 +284,16 @@ class KomodoService:
                 if repo and not repo.startswith("sha256:"):
                     return clean_image_name(repo)
         return self.image or ""
+
+    @property
+    def installed_digest(self) -> str | None:
+        """Return first normalized local RepoDigest ('sha256:...') if present."""
+        for d in self.image_digests:
+            if "@sha256:" in d:
+                return "sha256:" + d.split("@sha256:", 1)[1].strip()
+            if d.startswith("sha256:"):
+                return d.strip()
+        return None
 
     @property
     def installed_version(self) -> str:

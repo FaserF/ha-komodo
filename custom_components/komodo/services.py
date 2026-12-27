@@ -22,6 +22,16 @@ from komodo_api.types import (
 
 from .base import KomodoBase
 from .const import DOMAIN
+from .services_docker import (
+    SERVICE_BATCH_DEPLOY_IF_CHANGED,
+    SERVICE_CHECK_ALL_UPDATES,
+    SERVICE_DEPLOY_DEPLOYMENT,
+    SERVICE_DEPLOY_STACK_IF_CHANGED,
+    SERVICE_PULL_DEPLOYMENT,
+    SERVICE_PULL_REPO,
+    SERVICE_RUN_BUILD,
+    build_extended_service_handlers,
+)
 from .utils import wait_for_completion
 
 _LOGGER = logging.getLogger(__name__)
@@ -101,6 +111,22 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                     update = await komodo.api.execute.pruneVolumes(PruneVolumes(server=srv_id))
                 elif prune_type == "buildx":
                     update = await komodo.api.execute.pruneBuildx(PruneBuildx(server=srv_id))
+                elif prune_type == "networks":
+                    import komodo_api.types as _kt
+
+                    fn = getattr(komodo.api.execute, "pruneNetworks", None)
+                    cls = getattr(_kt, "PruneNetworks", None)
+                    if not callable(fn) or cls is None:
+                        raise HomeAssistantError("Komodo API does not support pruneNetworks.")
+                    update = await fn(cls(server=srv_id))
+                elif prune_type == "builders":
+                    import komodo_api.types as _kt
+
+                    fn = getattr(komodo.api.execute, "pruneDockerBuilders", None)
+                    cls = getattr(_kt, "PruneDockerBuilders", None)
+                    if not callable(fn) or cls is None:
+                        raise HomeAssistantError("Komodo API does not support pruneDockerBuilders.")
+                    update = await fn(cls(server=srv_id))
                 else:
                     update = await komodo.api.execute.pruneSystem(PruneSystem(server=srv_id))
 
@@ -246,6 +272,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         SERVICE_ROTATE_ALL_SERVER_KEYS: handle_rotate_all_server_keys,
         SERVICE_PULL_STACK: handle_pull_stack,
         SERVICE_DEPLOY_STACK: handle_deploy_stack,
+        **build_extended_service_handlers(hass, _get_komodo_instances, _resolve_resource_id),
     }
     for service_name, handler in service_handlers.items():
         if not hass.services.has_service(DOMAIN, service_name):
@@ -267,6 +294,13 @@ async def async_unload_services(hass: HomeAssistant) -> None:
         SERVICE_ROTATE_ALL_SERVER_KEYS,
         SERVICE_PULL_STACK,
         SERVICE_DEPLOY_STACK,
+        SERVICE_CHECK_ALL_UPDATES,
+        SERVICE_DEPLOY_STACK_IF_CHANGED,
+        SERVICE_BATCH_DEPLOY_IF_CHANGED,
+        SERVICE_PULL_REPO,
+        SERVICE_PULL_DEPLOYMENT,
+        SERVICE_DEPLOY_DEPLOYMENT,
+        SERVICE_RUN_BUILD,
     ):
         if hass.services.has_service(DOMAIN, service):
             hass.services.async_remove(DOMAIN, service)

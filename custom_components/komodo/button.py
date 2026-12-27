@@ -45,7 +45,20 @@ async def async_setup_entry(
     # Build run buttons (disabled by default)
     build_entities = create_build_buttons(komodo.coordinator, komodo.api, entry.entry_id)
 
-    async_add_entities([*procedure_entities, *action_entities, *deploy_entities, *build_entities])
+    # Repo pull buttons (disabled by default) + fleet update buttons
+    repo_entities = create_repo_pull_buttons(komodo.coordinator, komodo.api, entry.entry_id)
+    fleet_entities = create_fleet_update_buttons(komodo.coordinator, komodo.api, entry.entry_id)
+
+    async_add_entities(
+        [
+            *procedure_entities,
+            *action_entities,
+            *deploy_entities,
+            *build_entities,
+            *repo_entities,
+            *fleet_entities,
+        ]
+    )
 
 
 class KomodoProcedureButton(CoordinatorEntity[KomodoCoordinator], ButtonEntity):
@@ -283,6 +296,130 @@ def create_procedure_buttons(
         entities.append(entity)
 
     return entities
+
+
+class KomodoCheckAllUpdatesButton(CoordinatorEntity[KomodoCoordinator], ButtonEntity):
+    """Button triggering active Komodo update checks across stacks and deployments."""
+
+    _attr_icon = "mdi:update"
+
+    def __init__(self, coordinator: KomodoCoordinator, api: KomodoClient, entry_id: str) -> None:
+        super().__init__(coordinator)
+        self._api = api
+        self._attr_unique_id = f"{entry_id}_check_all_updates_button"
+        self._attr_device_info = create_komodo_main_device_info(entry_id, coordinator)
+        self._attr_name = "Check all updates"
+
+    async def async_press(self) -> None:
+        import komodo_api.types as kt
+
+        for method, cls_name, label in (
+            ("batchCheckStackForUpdate", "BatchCheckStackForUpdate", "Check stacks for updates"),
+            (
+                "batchCheckDeploymentForUpdate",
+                "BatchCheckDeploymentForUpdate",
+                "Check deployments for updates",
+            ),
+        ):
+            fn = getattr(self._api.execute, method, None)
+            cls = getattr(kt, cls_name, None)
+            if callable(fn) and cls:
+                upd = await fn(cls())
+                await wait_for_completion(self._api, upd, label)
+        if hasattr(self.coordinator, "_registry_update_cache"):
+            self.coordinator._registry_update_cache.clear()
+        await self.coordinator.async_request_refresh()
+
+
+class KomodoDeployChangedButton(CoordinatorEntity[KomodoCoordinator], ButtonEntity):
+    """Button deploying only stacks whose images or configs changed."""
+
+    _attr_icon = "mdi:rocket-launch-outline"
+
+    def __init__(self, coordinator: KomodoCoordinator, api: KomodoClient, entry_id: str) -> None:
+        super().__init__(coordinator)
+        self._api = api
+        self._attr_unique_id = f"{entry_id}_deploy_changed_stacks_button"
+        self._attr_device_info = create_komodo_main_device_info(entry_id, coordinator)
+        self._attr_name = "Deploy changed stacks"
+
+    async def async_press(self) -> None:
+        import komodo_api.types as kt
+
+        fn = getattr(self._api.execute, "batchDeployStackIfChanged", None)
+        cls = getattr(kt, "BatchDeployStackIfChanged", None)
+        if callable(fn) and cls:
+            upd = await fn(cls())
+            await wait_for_completion(self._api, upd, "Deploy changed stacks")
+        await self.coordinator.async_request_refresh()
+
+
+class KomodoRepoPullButton(CoordinatorEntity[KomodoCoordinator], ButtonEntity):
+    """Button entity to pull a Komodo Git repository."""
+
+    _attr_entity_registry_enabled_default = False
+    _attr_icon = "mdi:source-pull"
+
+    def __init__(
+        self,
+        coordinator: KomodoCoordinator,
+        api: KomodoClient,
+        item_id: str,
+        repo_id: str,
+        repo_name: str,
+        device_info: DeviceInfo,
+    ) -> None:
+        super().__init__(coordinator)
+        self._api = api
+        self._repo_id = repo_id
+        self._repo_name = repo_name
+        self._attr_unique_id = f"{item_id}_pull_repo_button"
+        self._attr_device_info = device_info
+        self._attr_name = f"Pull {repo_name} repo"
+
+    async def async_press(self) -> None:
+        import komodo_api.types as kt
+
+        fn = getattr(self._api.execute, "pullRepo", None)
+        cls = getattr(kt, "PullRepo", None)
+        if callable(fn) and cls:
+            upd = await fn(cls(repo=self._repo_id))
+            await wait_for_completion(self._api, upd, f"Pull repo {self._repo_name}")
+        await self.coordinator.async_request_refresh()
+
+
+def create_repo_pull_buttons(
+    coordinator: KomodoCoordinator,
+    api: KomodoClient,
+    entry_id: str,
+) -> list[KomodoRepoPullButton]:
+    """Create pull buttons for Komodo Git repository resources."""
+    if not coordinator.data or not getattr(coordinator.data, "repos", None):
+        return []
+    device_info = create_komodo_main_device_info(entry_id, coordinator)
+    return [
+        KomodoRepoPullButton(
+            coordinator=coordinator,
+            api=api,
+            item_id=f"{entry_id}_{repo.id}",
+            repo_id=repo.id,
+            repo_name=repo.name,
+            device_info=device_info,
+        )
+        for repo in coordinator.data.repos.values()
+    ]
+
+
+def create_fleet_update_buttons(
+    coordinator: KomodoCoordinator,
+    api: KomodoClient,
+    entry_id: str,
+) -> list[ButtonEntity]:
+    """Create fleet-level update check and conditional deploy buttons."""
+    return [
+        KomodoCheckAllUpdatesButton(coordinator, api, entry_id),
+        KomodoDeployChangedButton(coordinator, api, entry_id),
+    ]
 
 
 def create_action_buttons(

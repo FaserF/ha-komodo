@@ -22,5 +22,15 @@
         "default": "mdi:package-up"
       }
     }
+  },
+  "services": {
+    "prune_docker": { "service": "mdi:broom" },
+    "check_all_updates": { "service": "mdi:update" },
+    "deploy_stack_if_changed": { "service": "mdi:rocket-launch-outline" },
+    "batch_deploy_if_changed": { "service": "mdi:rocket-launch" },
+    "pull_repo": { "service": "mdi:source-pull" },
+    "pull_deployment": { "service": "mdi:docker" },
+    "deploy_deployment": { "service": "mdi:rocket" },
+    "run_build": { "service": "mdi:hammer-wrench" }
   }
 }
