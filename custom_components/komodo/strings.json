@@ -109,6 +109,15 @@
       },
       "container_block_write": {
         "name": "{service} Disk Written"
+      },
+      "pending_updates_count": {
+        "name": "Pending updates"
+      },
+      "failed_updates_count": {
+        "name": "Failed updates"
+      },
+      "recent_update_status": {
+        "name": "Recent update status"
       }
     },
     "binary_sensor": {

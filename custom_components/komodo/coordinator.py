@@ -260,6 +260,7 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                     and (
                         is_generic_version(previous_update_info.new_version)
                         or not previous_update_info.release_summary
+                        or not previous_update_info.latest_digest
                     )
                     else 7200
                 )

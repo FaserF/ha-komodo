@@ -321,13 +321,16 @@ class KomodoCheckAllUpdatesButton(CoordinatorEntity[KomodoCoordinator], ButtonEn
                 "Check deployments for updates",
             ),
         ):
-            fn = getattr(self._api.execute, method, None)
+            fn = getattr(self._api.write, method, None)
             cls = getattr(kt, cls_name, None)
             if callable(fn) and cls:
                 upd = await fn(cls())
-                await wait_for_completion(self._api, upd, label)
+                if not isinstance(upd, list) and (hasattr(upd, "status") or hasattr(upd, "id")):
+                    await wait_for_completion(self._api, upd, label)
         if hasattr(self.coordinator, "_registry_update_cache"):
             self.coordinator._registry_update_cache.clear()
+        if hasattr(self.coordinator, "_registry_probe"):
+            self.coordinator._registry_probe._info_cache.clear()
         await self.coordinator.async_request_refresh()
 
 

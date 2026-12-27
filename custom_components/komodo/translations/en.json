@@ -114,6 +114,15 @@
       },
       "test": {
         "name": "Test"
+      },
+      "pending_updates_count": {
+        "name": "Pending updates"
+      },
+      "failed_updates_count": {
+        "name": "Failed updates"
+      },
+      "recent_update_status": {
+        "name": "Recent update status"
       }
     },
     "switch": {

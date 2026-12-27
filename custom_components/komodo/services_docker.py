@@ -22,16 +22,26 @@ SERVICE_RUN_BUILD = "run_build"
 
 
 async def _exec_optional(
-    komodo: Any, method: str, type_name: str, title: str, **kwargs: Any
+    komodo: Any,
+    method: str,
+    type_name: str,
+    title: str,
+    *,
+    group: str = "execute",
+    **kwargs: Any,
 ) -> None:
     import komodo_api.types as kt
 
-    fn = getattr(komodo.api.execute, method, None)
+    client_group = getattr(komodo.api, group, None)
+    fn = getattr(client_group, method, None) if client_group is not None else None
     cls = getattr(kt, type_name, None)
     if not callable(fn) or cls is None:
-        raise HomeAssistantError(f"Komodo API client does not support {method}.")
+        raise HomeAssistantError(f"Komodo API client does not support {group}.{method}.")
     update = await fn(cls(**kwargs))
-    await wait_for_completion(komodo.api, update, title)
+    if isinstance(update, list):
+        return
+    if hasattr(update, "status") or hasattr(update, "id"):
+        await wait_for_completion(komodo.api, update, title)
 
 
 def build_extended_service_handlers(
@@ -48,7 +58,11 @@ def build_extended_service_handlers(
     async def handle_check_all_updates(_call: ServiceCall) -> None:
         for komodo in _require_instances():
             await _exec_optional(
-                komodo, "batchCheckStackForUpdate", "BatchCheckStackForUpdate", "Check stacks"
+                komodo,
+                "batchCheckStackForUpdate",
+                "BatchCheckStackForUpdate",
+                "Check stacks",
+                group="write",
             )
             try:
                 await _exec_optional(
@@ -56,11 +70,13 @@ def build_extended_service_handlers(
                     "batchCheckDeploymentForUpdate",
                     "BatchCheckDeploymentForUpdate",
                     "Check deployments",
+                    group="write",
                 )
             except HomeAssistantError:
                 _LOGGER.debug("Deployment batch update check unavailable on this Komodo version")
             if komodo.coordinator:
                 komodo.coordinator._registry_update_cache.clear()
+                komodo.coordinator._registry_probe._info_cache.clear()
                 await komodo.coordinator.async_request_refresh()
 
     async def handle_deploy_stack_if_changed(call: ServiceCall) -> None:
