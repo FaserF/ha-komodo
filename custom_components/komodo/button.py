@@ -324,7 +324,7 @@ class KomodoCheckAllUpdatesButton(CoordinatorEntity[KomodoCoordinator], ButtonEn
             fn = getattr(self._api.write, method, None)
             cls = getattr(kt, cls_name, None)
             if callable(fn) and cls:
-                upd = await fn(cls())
+                upd = await fn(cls(pattern="*"))
                 if not isinstance(upd, list) and (hasattr(upd, "status") or hasattr(upd, "id")):
                     await wait_for_completion(self._api, upd, label)
         if hasattr(self.coordinator, "_registry_update_cache"):
@@ -352,8 +352,9 @@ class KomodoDeployChangedButton(CoordinatorEntity[KomodoCoordinator], ButtonEnti
         fn = getattr(self._api.execute, "batchDeployStackIfChanged", None)
         cls = getattr(kt, "BatchDeployStackIfChanged", None)
         if callable(fn) and cls:
-            upd = await fn(cls())
-            await wait_for_completion(self._api, upd, "Deploy changed stacks")
+            upd = await fn(cls(pattern="*"))
+            if not isinstance(upd, list) and (hasattr(upd, "status") or hasattr(upd, "id")):
+                await wait_for_completion(self._api, upd, "Deploy changed stacks")
         await self.coordinator.async_request_refresh()
 
 

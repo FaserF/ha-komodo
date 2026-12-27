@@ -63,6 +63,7 @@ def build_extended_service_handlers(
                 "BatchCheckStackForUpdate",
                 "Check stacks",
                 group="write",
+                pattern=str(_call.data.get("pattern") or "*"),
             )
             try:
                 await _exec_optional(
@@ -71,6 +72,7 @@ def build_extended_service_handlers(
                     "BatchCheckDeploymentForUpdate",
                     "Check deployments",
                     group="write",
+                    pattern=str(_call.data.get("pattern") or "*"),
                 )
             except HomeAssistantError:
                 _LOGGER.debug("Deployment batch update check unavailable on this Komodo version")
@@ -101,15 +103,14 @@ def build_extended_service_handlers(
                 await komodo.coordinator.async_request_refresh()
 
     async def handle_batch_deploy_if_changed(call: ServiceCall) -> None:
-        pattern = call.data.get("pattern")
-        kwargs = {"pattern": str(pattern)} if pattern else {}
+        pattern = str(call.data.get("pattern") or "*")
         for komodo in _require_instances():
             await _exec_optional(
                 komodo,
                 "batchDeployStackIfChanged",
                 "BatchDeployStackIfChanged",
                 "Batch deploy changed stacks",
-                **kwargs,
+                pattern=pattern,
             )
             if komodo.coordinator:
                 await komodo.coordinator.async_request_refresh()
