@@ -1,6 +1,7 @@
 """Coordinator to fetch Komodo fleet data, container metadata, and release/changelog info."""
 
 import asyncio
+import contextlib
 import logging
 import time
 from datetime import timedelta
@@ -348,9 +349,11 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
         service: KomodoService,
         *,
         prefetched_remote: Any = None,
+        _acquire_semaphore: bool = True,
     ) -> None:
         """Inspect container, query releaseprobe + OCI registry, and resolve changelog."""
-        async with self._probe_semaphore:
+        guard = self._probe_semaphore if _acquire_semaphore else contextlib.nullcontext()
+        async with guard:
             key = (stack_id, service.name)
             info = await self._fetch_container_inspect(stack_id, service.name)
             if info:

@@ -260,7 +260,11 @@ async def check_registry_update(
                 )
                 service.update_info = update_info
                 await coordinator._async_probe_release_info(
-                    update_info, stack_id, service, prefetched_remote=remote_info
+                    update_info,
+                    stack_id,
+                    service,
+                    prefetched_remote=remote_info,
+                    _acquire_semaphore=False,
                 )
     except Exception as err:
         _LOGGER.debug("Registry update check failed for %s: %s", service.name, err)
