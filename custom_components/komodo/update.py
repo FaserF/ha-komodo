@@ -136,11 +136,20 @@ class KomodoUpdateEntity(
             self._attr_latest_version = installed
             self._attr_title = None
             self._attr_release_summary = None
+            url_ver = (
+                None
+                if (
+                    is_generic_version(installed)
+                    or (service.container_id and installed == service.container_id[:8])
+                    or (service.image.startswith("sha256:") and installed == service.image[7:15])
+                )
+                else installed
+            )
             self._attr_release_url = derive_changelog_url(
                 image=service.effective_image or service.image,
                 labels=service.labels,
                 stack_repo_link=stack_repo_link,
-                version=installed if not is_generic_version(installed) else None,
+                version=url_ver,
             )
         else:
             self._attr_installed_version = None
