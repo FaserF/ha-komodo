@@ -14,6 +14,7 @@
   "dependencies": {
     "lit": "3.3.3",
     "@faserf/ha-ui": "^8.0.6",
+    "@faserf/pwa-core": "^10.0.0",
     "@faserf/ui-core": "^8.12.0"
   },
   "devDependencies": {
