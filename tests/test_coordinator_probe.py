@@ -292,12 +292,21 @@ async def test_coordinator_update_data_and_timeout() -> None:
     data = await coord._async_update_data()
     assert isinstance(data, KomodoData)
 
-    async def _hang(*_args, **_kwargs):
+    # Individual API errors are logged and skipped without aborting refresh.
+    coord.my_api.read.listServers = AsyncMock(side_effect=RuntimeError("srv err"))
+    partial = await coord._async_update_data()
+    assert isinstance(partial, KomodoData)
+
+    # Outer timeout raises UpdateFailed / UpdateFailedUnreachable.
+    async def _timeout_gather(*coros, **_kw):
+        for coro in coros:
+            if asyncio.iscoroutine(coro):
+                coro.close()
         raise TimeoutError("timed out")
 
-    coord.my_api.read.listServers = AsyncMock(side_effect=_hang)
-    with pytest.raises(UpdateFailed):
-        await coord._async_update_data()
+    with patch("custom_components.komodo.coordinator.asyncio.gather", _timeout_gather):
+        with pytest.raises(UpdateFailed):
+            await coord._async_update_data()
 
 
 @pytest.mark.asyncio
