@@ -96,6 +96,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if server.id and not server.is_unknown
     }
 
+    from .backup_service import async_register_backup_service
+
+    async_register_backup_service(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await async_setup_services(hass)
     komodo.start_websocket()
