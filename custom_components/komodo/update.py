@@ -41,6 +41,7 @@ class KomodoUpdateEntity(
         UpdateEntityFeature.INSTALL
         | UpdateEntityFeature.RELEASE_NOTES
         | UpdateEntityFeature.PROGRESS
+        | UpdateEntityFeature.BACKUP
     )
     _attr_title: str | None = None
     _attr_installed_version: str | None = None
@@ -293,6 +294,7 @@ class KomodoDeploymentUpdateEntity(
         UpdateEntityFeature.INSTALL
         | UpdateEntityFeature.RELEASE_NOTES
         | UpdateEntityFeature.PROGRESS
+        | UpdateEntityFeature.BACKUP
     )
 
     def __init__(

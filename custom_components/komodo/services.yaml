@@ -85,6 +85,11 @@ backup_core_database:
   name: Backup Core Database
   description: Trigger an immediate Komodo Core database backup.
 
+create_backup:
+  name: Create Backup
+  description: Create a configuration or state backup archive under /config/backups.
+  fields: {}
+
 rotate_all_server_keys:
   name: Rotate All Server Keys
   description: Rotate periphery keys across all connected Komodo servers.
