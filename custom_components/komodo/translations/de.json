@@ -1,13 +1,20 @@
 {
   "config": {
     "abort": {
-      "already_configured": "Gerät ist schon konfiguriert"
+      "already_configured": "Gerät ist schon konfiguriert",
+      "reauth_successful": "Erneute Authentifizierung erfolgreich.",
+      "reconfigure_successful": "Konfiguration erfolgreich aktualisiert.",
+      "single_instance_allowed": "Es wird nur eine Instanz unterstützt.",
+      "unknown": "Ein unerwarteter Fehler ist aufgetreten."
     },
     "error": {
       "cannot_connect": "Verbindungsproblem",
       "invalid_auth": "Falsche Zugangsdaten",
       "unknown": "Unerwarteter Fehler",
-      "privacy_required": "Bitte bestätige den Datenschutzhinweis, um fortzufahren."
+      "privacy_required": "Bitte bestätige den Datenschutzhinweis, um fortzufahren.",
+      "timeout": "Zeitüberschreitung bei der Verbindung. Bitte erneut versuchen.",
+      "invalid_url": "Ungültiges URL-Format.",
+      "no_results": "Keine passenden Ergebnisse gefunden. Bitte Suche anpassen."
     },
     "step": {
       "user": {
@@ -22,18 +29,26 @@
           "github_token": "GitHub-Token (optional, erhöht das Changelog-API-Limit)",
           "key": "API-Schlüssel",
           "secret": "API-Secret"
-        }
+        },
+        "description": "{start_banner}"
       },
       "privacy": {
         "title": "Datenverarbeitung & Datenschutz",
-        "description": "**{integration_name}** — Transparenz-Übersicht:\n\n- **Verarbeitete Daten:** {data_scope}\n- **Ziel:** {destination}\n- **Aktualisierung:** {frequency}\n- **Lokale Speicherung:** {storage}",
+        "description": "**{integration_name}** — Transparenz-Übersicht:\n\n- **Verarbeitete Daten:** {data_scope}\n- **Externe APIs / Datenquellen:** {external_apis}\n- **Ziel:** {destination}\n- **Aktualisierung:** {frequency}\n- **Lokale Speicherung:** {storage}\n\n{sentinel_status_hint}",
         "data": {
-          "privacy_accepted": "Ich habe die Datenverarbeitung verstanden und akzeptiere sie"
+          "privacy_accepted": "Ich habe die Datenverarbeitung verstanden und akzeptiere sie",
+          "sentinel_issues_opt_in": "Optional: Geschwärzte Fehler- & Diagnoseberichte über HA Sentinel teilen",
+          "sentinel_analytics_opt_in": "Optional: Anonyme Nutzungszähler über HA Sentinel teilen"
         }
       }
     },
     "progress": {
-      "connecting": "Verbindung wird hergestellt und Konfiguration wird geprüft..."
+      "connecting": "Verbindung wird hergestellt und Konfiguration wird geprüft...",
+      "discovering": "Suche nach lokalen Diensten und Geräten...",
+      "searching": "Suche verfügbare Einträge...",
+      "validating": "Zugangsdaten werden geprüft und Metadaten geladen...",
+      "authenticating": "Authentifizierung läuft...",
+      "loading": "Optionen und Dienstfunktionen werden geladen..."
     }
   },
   "entity": {
@@ -143,6 +158,15 @@
           "container_disk": "Container-Festplatten-I/O-Sensoren aktivieren",
           "registry_update_check": "OCI-Registry-Update-Erkennung aktivieren",
           "github_token": "GitHub-Token (optional, erhöht das Changelog-API-Limit)"
+        },
+        "sections": {
+          "github_api": {
+            "name": "GitHub API (Optional)",
+            "description": "Optionaler GitHub-API-Token für höhere Limits (5.000 Anfr./h). Wenn HA Sentinel installiert und mit GitHub verbunden ist, wird es automatisch genutzt.",
+            "data": {
+              "github_token": "GitHub Personal Access Token (optionales Override)"
+            }
+          }
         }
       }
     }

@@ -1,4 +1,4 @@
-# Hermes Fleet Configuration
+# Repository Configuration
 type: ha-integration
 profile: full
 openhands:
@@ -22,3 +22,8 @@ permissions:
   - resolve
   - autofix
   - pause
+readme:
+  owner: FaserF
+  repo_name: ha-komodo
+  banner:
+    mode: github

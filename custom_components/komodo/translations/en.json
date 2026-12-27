@@ -1,13 +1,20 @@
 {
   "config": {
     "abort": {
-      "already_configured": "Device is already configured"
+      "already_configured": "Device is already configured",
+      "reauth_successful": "Re-authentication succeeded.",
+      "reconfigure_successful": "Configuration updated successfully.",
+      "single_instance_allowed": "Only a single instance is supported.",
+      "unknown": "Unexpected error occurred."
     },
     "error": {
       "cannot_connect": "Failed to connect",
       "invalid_auth": "Invalid authentication",
       "unknown": "Unexpected error",
-      "privacy_required": "Please confirm the data processing notice to continue."
+      "privacy_required": "Please confirm the data processing notice to continue.",
+      "timeout": "Connection timed out. Please try again.",
+      "invalid_url": "Invalid URL format.",
+      "no_results": "No matching results found. Please adjust your search."
     },
     "step": {
       "user": {
@@ -22,18 +29,26 @@
           "github_token": "GitHub token (optional, raises changelog API rate limit)",
           "key": "API Key",
           "secret": "API Secret"
-        }
+        },
+        "description": "{start_banner}"
       },
       "privacy": {
         "title": "Data Processing & Privacy",
-        "description": "**{integration_name}** — Transparency Summary:\n\n- **Data processed:** {data_scope}\n- **Destination:** {destination}\n- **Update frequency:** {frequency}\n- **Local storage:** {storage}",
+        "description": "**{integration_name}** — Transparency Summary:\n\n- **Data processed:** {data_scope}\n- **External APIs / Data sources:** {external_apis}\n- **Destination:** {destination}\n- **Update frequency:** {frequency}\n- **Local storage:** {storage}\n\n{sentinel_status_hint}",
         "data": {
-          "privacy_accepted": "I understand and accept this data processing"
+          "privacy_accepted": "I understand and accept this data processing",
+          "sentinel_issues_opt_in": "Optional: Share redacted error & diagnostic reports via HA Sentinel",
+          "sentinel_analytics_opt_in": "Optional: Share anonymous usage counters via HA Sentinel"
         }
       }
     },
     "progress": {
-      "connecting": "Connecting and validating configuration..."
+      "connecting": "Connecting and validating configuration...",
+      "discovering": "Searching for local services and devices...",
+      "searching": "Searching available entries...",
+      "validating": "Validating credentials and fetching metadata...",
+      "authenticating": "Authenticating with service...",
+      "loading": "Loading options and service capabilities..."
     }
   },
   "entity": {
@@ -227,6 +242,15 @@
           "container_disk": "Enable container disk I/O sensors",
           "registry_update_check": "Enable OCI registry update detection",
           "github_token": "GitHub token (optional, raises changelog API rate limit)"
+        },
+        "sections": {
+          "github_api": {
+            "name": "GitHub API (Optional)",
+            "description": "Optional GitHub API token for higher rate limits (5,000 req/h). If HA Sentinel is installed and connected to GitHub, it is used automatically.",
+            "data": {
+              "github_token": "GitHub Personal Access Token (optional override)"
+            }
+          }
         }
       }
     }

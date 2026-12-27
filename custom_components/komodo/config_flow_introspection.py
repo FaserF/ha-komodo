@@ -12,6 +12,7 @@ import ast
 import functools
 import json
 import re
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -121,7 +122,8 @@ def _extract_host(raw: str) -> str | None:
         return None
     host = (parsed.hostname or "").lower().rstrip(".")
     if not host or any(
-        bad == host or host.endswith("." + bad) for bad in ("github.com", *_IGNORED_HOSTS)
+        bad == host or host.endswith("." + bad)
+        for bad in ("github.com", *_IGNORED_HOSTS)
     ):
         return None
     return host
@@ -132,22 +134,18 @@ def _package_fingerprint(pkg: Path) -> str:
     parts: list[str] = []
     manifest_p = pkg / "manifest.json"
     if manifest_p.is_file():
-        try:
+        with suppress(OSError):
             st = manifest_p.stat()
             parts.append(f"m:{st.st_mtime_ns}:{st.st_size}")
-        except OSError:
-            pass
-    try:
+    with suppress(OSError):
         for pyf in sorted(pkg.rglob("*.py")):
             if "__pycache__" in pyf.parts or pyf.name in _SKIP_PY_FILES:
                 continue
-            try:
+            with suppress(OSError):
                 st = pyf.stat()
-                parts.append(f"{pyf.relative_to(pkg).as_posix()}:{st.st_mtime_ns}:{st.st_size}")
-            except OSError:
-                continue
-    except OSError:
-        pass
+                parts.append(
+                    f"{pyf.relative_to(pkg).as_posix()}:{st.st_mtime_ns}:{st.st_size}"
+                )
     return "|".join(parts)
 
 
@@ -156,7 +154,9 @@ def _collect_code_strings(tree: ast.AST) -> tuple[list[str], list[str]]:
     doc_ids = {
         id(n.body[0].value)
         for n in ast.walk(tree)
-        if isinstance(n, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+        if isinstance(
+            n, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+        )
         and n.body
         and isinstance(n.body[0], ast.Expr)
         and isinstance(n.body[0].value, ast.Constant)
@@ -170,7 +170,9 @@ def _collect_code_strings(tree: ast.AST) -> tuple[list[str], list[str]]:
                 all_strings.append(node.value)
         elif isinstance(node, ast.JoinedStr):
             parts = [
-                v.value if isinstance(v, ast.Constant) and isinstance(v.value, str) else None
+                v.value
+                if isinstance(v, ast.Constant) and isinstance(v.value, str)
+                else None
                 for v in node.values
             ]
             all_strings.append("".join(p if p is not None else " " for p in parts))
@@ -182,7 +184,9 @@ def _collect_code_strings(tree: ast.AST) -> tuple[list[str], list[str]]:
                 else list(node.elts)
             )
             container_strings.extend(
-                i.value for i in items if isinstance(i, ast.Constant) and isinstance(i.value, str)
+                i.value
+                for i in items
+                if isinstance(i, ast.Constant) and isinstance(i.value, str)
             )
     return all_strings, container_strings
 

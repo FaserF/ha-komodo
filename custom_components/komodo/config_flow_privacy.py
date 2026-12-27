@@ -27,7 +27,7 @@ _SKIP_PY_FILES = frozenset(
 )
 
 
-def _get_intro():
+def _get_intro() -> Any:
     if __package__:
         from . import config_flow_introspection as _mod
     else:
@@ -77,7 +77,8 @@ def format_external_apis(
     for host in remaining:
         groups.setdefault(_registrable_root(host), []).append(host)
     labels = [
-        f"`{m[0]}`" if len(m) == 1 else f"`{root}` ({len(m)})" for root, m in sorted(groups.items())
+        f"`{m[0]}`" if len(m) == 1 else f"`{root}` ({len(m)})"
+        for root, m in sorted(groups.items())
     ]
     budget = max(1, max_items - len(items))
     items.extend(labels[:budget])
@@ -87,12 +88,15 @@ def format_external_apis(
     return ", ".join(items)
 
 
-def _extract_entry_hosts(entry_data: dict[str, Any], extra_hosts: list[str] | None) -> list[str]:
+def _extract_entry_hosts(
+    entry_data: dict[str, Any], extra_hosts: list[str] | None
+) -> list[str]:
     """Extract clean hostnames from user-configured entry_data and extra_hosts."""
     hosts: list[str] = []
     for key, val in entry_data.items():
         if isinstance(val, str) and any(
-            tok in key.lower() for tok in ("url", "host", "endpoint", "server", "issuer")
+            tok in key.lower()
+            for tok in ("url", "host", "endpoint", "server", "issuer")
         ):
             host = _get_intro()._extract_host(val)
             if host and host not in hosts:
@@ -114,7 +118,9 @@ def _extract_destinations(
 ) -> str:
     """Determine truthful data destination string combining entry_data, code, and iot_class."""
     selected = _extract_entry_hosts(entry_data, extra_hosts)
-    discovered = _get_intro().introspect_integration_package(package_dir)["external_hosts"]
+    discovered = _get_intro().introspect_integration_package(package_dir)[
+        "external_hosts"
+    ]
     iot_class = str(manifest.get("iot_class") or "").lower()
     is_de = lang.lower().startswith("de")
 
@@ -226,7 +232,9 @@ def _extract_storage(package_dir: Path | None, *, lang: str = "en") -> str:
         try:
             has_redaction = bool(
                 _REDACT_RE.search(
-                    (package_dir / "diagnostics.py").read_text(encoding="utf-8", errors="ignore")
+                    (package_dir / "diagnostics.py").read_text(
+                        encoding="utf-8", errors="ignore"
+                    )
                 )
             )
         except OSError:
@@ -245,6 +253,40 @@ def _extract_storage(package_dir: Path | None, *, lang: str = "en") -> str:
     )
 
 
+def build_sentinel_status_hint(
+    *, sentinel_installed: bool = False, lang: str = "en"
+) -> str:
+    """Return a concise status hint for optional HA Sentinel community reporting."""
+    is_de = lang.lower().startswith("de")
+    if sentinel_installed:
+        return (
+            "✅ **HA Sentinel erkannt:** Optionale Einstellungen unten werden automatisch mit deiner lokalen HA-Sentinel-Instanz synchronisiert."
+            if is_de
+            else "✅ **HA Sentinel detected:** Optional choices below sync automatically with your local HA Sentinel instance."
+        )
+    return (
+        "ℹ️ **Optionaler Begleiter (`FaserF/ha-sentinel`):** Keine Diagnose- oder Nutzungsdaten verlassen Home Assistant, solange du unten nicht zustimmst **und** die optionale Open-Source-Integration [HA Sentinel](https://faserf.github.io/ha-sentinel/) via HACS installiert hast."
+        if is_de
+        else "ℹ️ **Optional Companion (`FaserF/ha-sentinel`):** Nothing leaves Home Assistant unless you opt in below **and** install the optional open-source [HA Sentinel](https://faserf.github.io/ha-sentinel/) integration via HACS."
+    )
+
+
+def build_ecosystem_companion_hint(
+    companions: list[tuple[str, str]],
+    *,
+    store_url: str = "https://faserf.github.io/hassio-addons/store/",
+    lang: str = "en",
+) -> str:
+    """Return a concise ConfigFlow hint linking paired FaserF apps/integrations."""
+    if not companions:
+        return ""
+    is_de = lang.lower().startswith("de")
+    links = " · ".join(f"[{label}]({url})" for label, url in companions)
+    if is_de:
+        return f"🌐 **FaserF-Ökosystem:** {links} · [Alle HA Apps & Integrationen]({store_url})"
+    return f"🌐 **FaserF Ecosystem:** {links} · [All HA Apps & Integrations]({store_url})"
+
+
 def build_privacy_summary(
     package_dir: Path | str | None,
     entry_data: dict[str, Any] | None = None,
@@ -252,6 +294,7 @@ def build_privacy_summary(
     extra_hosts: list[str] | None = None,
     scan_interval_seconds: int | None = None,
     data_scope: str | None = None,
+    sentinel_installed: bool = False,
     lang: str = "en",
 ) -> dict[str, str]:
     """Build a truthful, zero-maintenance privacy summary from integration code."""
@@ -277,11 +320,18 @@ def build_privacy_summary(
             else f"{name} status, entities, and configured query parameters"
         ),
         "external_apis": external_apis,
-        "destination": _extract_destinations(pkg, manifest, data, extra_hosts, lang=lang),
-        "frequency": _extract_frequency(pkg, manifest, data, scan_interval_seconds, lang=lang),
+        "destination": _extract_destinations(
+            pkg, manifest, data, extra_hosts, lang=lang
+        ),
+        "frequency": _extract_frequency(
+            pkg, manifest, data, scan_interval_seconds, lang=lang
+        ),
         "storage": _extract_storage(pkg, lang=lang),
         "docs_url": str(manifest.get("documentation") or ""),
         "iot_class": iot_class,
+        "sentinel_status_hint": build_sentinel_status_hint(
+            sentinel_installed=sentinel_installed, lang=lang
+        ),
     }
 
 
@@ -306,30 +356,33 @@ def build_start_screen_summary(
     )
     is_de = lang.lower().startswith("de")
     iot = summary["iot_class"].lower()
-    status_line = (
-        discovery_status
-        or (
-            "Lokale Integration (kein Cloud-Zwang)"
-            if is_de
-            else "Local integration (no cloud required)"
+    if discovery_status:
+        badge = f"🔌 {discovery_status}"
+    elif iot.startswith("local"):
+        badge = (
+            "🏠 Lokal (kein Cloud-Zwang)" if is_de else "🏠 Local (no cloud required)"
         )
-        if (discovery_status or iot.startswith("local"))
-        else (
-            ("Cloud-/API-Integration" if is_de else "Cloud / external API integration")
-            if iot.startswith("cloud")
-            else ("Bereit zur Einrichtung" if is_de else "Ready for setup")
-        )
-    )
+    elif iot == "calculated":
+        badge = "🧮 Lokal berechnet" if is_de else "🧮 Local calculated"
+    elif iot.startswith("cloud"):
+        badge = "☁️ Cloud / API" if is_de else "☁️ Cloud / external API"
+    else:
+        badge = "✨ Bereit zur Einrichtung" if is_de else "✨ Ready for setup"
     lbl = (
-        ("Externe APIs / Datenquellen", "Aktualisierung", "Speicherung")
+        ("Externe APIs", "Aktualisierung", "Datenschutz")
         if is_de
-        else ("External APIs / Data sources", "Update frequency", "Storage")
+        else ("External APIs", "Update cadence", "Privacy")
     )
-    summary["discovery_status"] = status_line
+    privacy_line = (
+        "🔒 Keine Telemetrie ohne aktives Opt-in"
+        if is_de
+        else "🔒 Zero telemetry by default (opt-in only)"
+    )
+    summary["discovery_status"] = badge
     summary["start_banner"] = (
-        f"**{summary['integration_name']}** — {status_line}\n"
+        f"**{summary['integration_name']}** · {badge}\n"
         f"- **{lbl[0]}:** {summary['external_apis']}\n"
         f"- **{lbl[1]}:** {summary['frequency']}\n"
-        f"- **{lbl[2]}:** {summary['storage']}"
+        f"- **{lbl[2]}:** {privacy_line}"
     )
     return summary

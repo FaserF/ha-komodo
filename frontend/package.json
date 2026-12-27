@@ -12,18 +12,13 @@
     "size": "node scripts/check-size.mjs"
   },
   "dependencies": {
-    "lit": "3.3.3",
-    "@faserf/ha-ui": "^8.0.6",
-    "@faserf/pwa-core": "^10.0.0",
-    "@faserf/ui-core": "^8.12.0"
+    "@faserf/ha-ui": "^12.0.0",
+    "@faserf/pwa-core": "^12.0.0",
+    "@faserf/tokens": "^12.0.0",
+    "@faserf/ui-core": "^12.0.0",
+    "@faserf/update-client": "^12.0.0"
   },
   "devDependencies": {
-    "@types/node": "26.6.12",
-    "happy-dom": "21.0.4",
-    "typescript": "7.0.2",
-    "vite": "8.4.3",
-    "vite-plugin-compression2": "2.5.4",
-    "vitest": "5.1.2",
-    "@faserf/toolchain": "^8.0.6"
+    "@faserf/toolchain": "^12.0.0"
   }
 }

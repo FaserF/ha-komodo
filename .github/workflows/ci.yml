@@ -27,17 +27,30 @@ on:
           - short
           - normal
           - full
+      run_live_e2e:
+        description: "Run live HA Dev / Jellyfin / Container E2E"
+        type: choice
+        default: "auto"
+        options:
+          - auto
+          - "true"
+          - "false"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') }}
 
 permissions:
   contents: write
-  packages: write
+  packages: read
   pull-requests: write
 
 jobs:
   ci:
-    uses: FaserF/repo-template/.github/workflows/reusable-ci.yml@v12.4.0
+    uses: FaserF/repo-template/.github/workflows/reusable-ci.yml@v12
     with:
       project_type: "ha-integration"
       tier: ${{ github.event.inputs.tier || 'auto' }}
-      strict_security: true
+      run_live_e2e: ${{ github.event.inputs.run_live_e2e || 'auto' }}
+      template_ref: "v12"
     secrets: inherit

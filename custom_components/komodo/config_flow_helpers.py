@@ -20,7 +20,7 @@ except ImportError:
 try:
     from homeassistant.data_entry_flow import section as _ha_section
 except ImportError:
-    _ha_section = None  # type: ignore[assignment,misc]
+    _ha_section = None  # type: ignore[assignment]
 
 if __package__:
     from . import config_flow_introspection as _cf_introspect
@@ -29,7 +29,9 @@ else:
     import sys as _sys
 
     _intro_path = Path(__file__).with_name("config_flow_introspection.py")
-    _intro_spec = _importlib_util.spec_from_file_location("config_flow_introspection", _intro_path)
+    _intro_spec = _importlib_util.spec_from_file_location(
+        "config_flow_introspection", _intro_path
+    )
     if _intro_spec is None or _intro_spec.loader is None:
         raise ImportError(f"Could not load {_intro_path}")
     _cf_introspect = _importlib_util.module_from_spec(_intro_spec)
@@ -54,16 +56,21 @@ STANDARD_FLOW_TRANSLATIONS: dict[str, dict[str, Any]] = {
     "en": {
         "step": {
             "privacy": {
-                "title": "Data Processing & Privacy",
+                "title": "Data Processing & Optional Community Support",
                 "description": (
                     "**{integration_name}** — Transparency Summary:\n\n"
                     "- **Data processed:** {data_scope}\n"
                     "- **External APIs / Data sources:** {external_apis}\n"
                     "- **Destination:** {destination}\n"
                     "- **Update frequency:** {frequency}\n"
-                    "- **Local storage:** {storage}"
+                    "- **Local storage:** {storage}\n\n"
+                    "{sentinel_status_hint}"
                 ),
-                "data": {"privacy_accepted": "I understand and accept this data processing"},
+                "data": {
+                    "privacy_accepted": "I understand and accept this data processing",
+                    "sentinel_issues_opt_in": "Optional: Share redacted error & diagnostic reports via HA Sentinel",
+                    "sentinel_analytics_opt_in": "Optional: Share anonymous usage counters via HA Sentinel",
+                },
             }
         },
         "progress": {
@@ -94,17 +101,20 @@ STANDARD_FLOW_TRANSLATIONS: dict[str, dict[str, Any]] = {
     "de": {
         "step": {
             "privacy": {
-                "title": "Datenverarbeitung & Datenschutz",
+                "title": "Datenverarbeitung & Optionale Community-Hilfe",
                 "description": (
                     "**{integration_name}** — Transparenz-Übersicht:\n\n"
                     "- **Verarbeitete Daten:** {data_scope}\n"
                     "- **Externe APIs / Datenquellen:** {external_apis}\n"
                     "- **Ziel:** {destination}\n"
                     "- **Aktualisierung:** {frequency}\n"
-                    "- **Lokale Speicherung:** {storage}"
+                    "- **Lokale Speicherung:** {storage}\n\n"
+                    "{sentinel_status_hint}"
                 ),
                 "data": {
-                    "privacy_accepted": "Ich habe die Datenverarbeitung verstanden und akzeptiere sie"
+                    "privacy_accepted": "Ich habe die Datenverarbeitung verstanden und akzeptiere sie",
+                    "sentinel_issues_opt_in": "Optional: Geschwärzte Fehler- & Diagnoseberichte über HA Sentinel teilen",
+                    "sentinel_analytics_opt_in": "Optional: Anonyme Nutzungszähler über HA Sentinel teilen",
                 },
             }
         },
@@ -139,7 +149,9 @@ PRIVACY_TRANSLATIONS = STANDARD_FLOW_TRANSLATIONS
 
 async def _probe_single_tcp(host: str, port: int, timeout: float) -> bool:
     try:
-        _, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout=timeout)
+        _, writer = await asyncio.wait_for(
+            asyncio.open_connection(host, port), timeout=timeout
+        )
         writer.close()
         await writer.wait_closed()
         return True
@@ -175,16 +187,24 @@ async def probe_candidate_urls(
     cleaned = [parse_url_input(u) for u in urls if u and u.strip()]
 
     async def _check(base_url: str) -> str | None:
-        target = f"{base_url.rstrip('/')}/{health_path.lstrip('/')}" if health_path else base_url
+        target = (
+            f"{base_url.rstrip('/')}/{health_path.lstrip('/')}"
+            if health_path
+            else base_url
+        )
         try:
-            async with session.get(target, timeout=aiohttp.ClientTimeout(total=timeout)) as resp:
+            async with session.get(
+                target, timeout=aiohttp.ClientTimeout(total=timeout)
+            ) as resp:
                 if resp.status < 500:
                     return base_url
         except Exception:  # noqa: BLE001
             return None
         return None
 
-    results = await asyncio.gather(*(_check(u) for u in cleaned), return_exceptions=True)
+    results = await asyncio.gather(
+        *(_check(u) for u in cleaned), return_exceptions=True
+    )
     return [r for r in results if isinstance(r, str)]
 
 
@@ -215,7 +235,9 @@ async def async_get_lan_gateways(hass: Any) -> list[str]:
             continue
         for ipv4 in adapter.get("ipv4") or []:
             try:
-                iface = ipaddress.IPv4Interface(f"{ipv4['address']}/{ipv4['network_prefix']}")
+                iface = ipaddress.IPv4Interface(
+                    f"{ipv4['address']}/{ipv4['network_prefix']}"
+                )
             except (KeyError, ValueError):
                 continue
             net = iface.network
@@ -261,7 +283,9 @@ async def async_discover_local_service(
             slug_low = {s.lower() for s in addon_slugs}
             for addon in addons:
                 slug = str(addon.get("slug") or "").lower()
-                if any(slug == s or slug.endswith((f"_{s}", f"-{s}")) for s in slug_low):
+                if any(
+                    slug == s or slug.endswith((f"_{s}", f"-{s}")) for s in slug_low
+                ):
                     return {
                         "slug": addon.get("slug"),
                         "name": addon.get("name") or addon.get("slug"),
@@ -347,66 +371,9 @@ def normalize_hassio_discovery(discovery_info: Any) -> dict[str, Any]:
     return dict(config) if isinstance(config, dict) else {}
 
 
-def is_hassio_environment(hass: Any) -> bool:
-    """Return True when Home Assistant is running under Supervisor (Hass.io)."""
-    if hass is None:
-        return False
-    try:
-        hassio_mod = importlib.import_module("homeassistant.components." + "hassio")
-        fn = getattr(hassio_mod, "is_hassio", None)
-        return bool(fn(hass)) if callable(fn) else False
-    except Exception as err:
-        if not isinstance(err, (ImportError, AttributeError)):
-            raise
-        return False
-
-
-def discover_companion_entries(
-    hass: Any, domain_fields: dict[str, tuple[str, ...]] | None = None
-) -> dict[str, dict[str, Any]]:
-    """Auto-discover configured companion integrations from hass.config_entries."""
-    if hass is None:
-        return {}
-    targets = domain_fields or {
-        "mcphub": ("api_url", "api_key"),
-        "paseo": ("url", "api_key"),
-        "agy_headless": ("url", "api_key"),
-        "omniroute": ("api_url", "api_key"),
-        "oidc_provider": ("issuer_url",),
-    }
-    found: dict[str, dict[str, Any]] = {}
-    for domain, fields in targets.items():
-        for entry in hass.config_entries.async_entries(domain):
-            merged = {**entry.data, **entry.options}
-            extracted = {f: merged.get(f) for f in fields if merged.get(f) not in (None, "")}
-            if extracted:
-                found[domain] = extracted
-                break
-    return found
-
-
-async def async_ensure_application_credentials(
-    hass: Any, domain: str, client_id: str, client_secret: str, name: str = ""
-) -> bool:
-    """Import OAuth2 client credentials into HA Application Credentials when available."""
-    if hass is None or not client_id or not client_secret:
-        return False
-    try:
-        mod = importlib.import_module("homeassistant.components." + "application_credentials")
-        await mod.async_import_client_credential(
-            hass,
-            domain,
-            mod.ClientCredential(client_id, client_secret, name=name or domain),
-        )
-        return True
-    except Exception as err:
-        if not isinstance(err, (ImportError, AttributeError, ValueError)):
-            raise
-        return False
-
-
 if __package__:
     from .config_flow_selectors import (
+        async_ensure_application_credentials,
         build_boolean_selector,
         build_number_selector,
         build_panel_deep_link,
@@ -415,6 +382,8 @@ if __package__:
         build_select_selector,
         build_text_selector,
         build_url_selector,
+        discover_companion_entries,
+        is_hassio_environment,
         map_connection_error,
     )
 else:
@@ -428,15 +397,21 @@ else:
     _sel_mod = _iu.module_from_spec(_sel_spec)
     _sys.modules["config_flow_selectors"] = _sel_mod
     _sel_spec.loader.exec_module(_sel_mod)
-    build_boolean_selector = _sel_mod.build_boolean_selector
-    build_number_selector = _sel_mod.build_number_selector
-    build_panel_deep_link = _sel_mod.build_panel_deep_link
-    build_password_selector = _sel_mod.build_password_selector
-    build_section = _sel_mod.build_section
-    build_select_selector = _sel_mod.build_select_selector
-    build_text_selector = _sel_mod.build_text_selector
-    build_url_selector = _sel_mod.build_url_selector
-    map_connection_error = _sel_mod.map_connection_error
+    for _name in (
+        "async_ensure_application_credentials",
+        "build_boolean_selector",
+        "build_number_selector",
+        "build_panel_deep_link",
+        "build_password_selector",
+        "build_section",
+        "build_select_selector",
+        "build_text_selector",
+        "build_url_selector",
+        "discover_companion_entries",
+        "is_hassio_environment",
+        "map_connection_error",
+    ):
+        globals()[_name] = getattr(_sel_mod, _name)
 
 
 __all__ = [

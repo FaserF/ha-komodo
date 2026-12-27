@@ -8,18 +8,14 @@
 # ha-komodo
 
 <!-- ha-marketplace:exclude-start -->
-[![CI](https://github.com/FaserF/ha-komodo/actions/workflows/ci.yml/badge.svg)](https://github.com/FaserF/ha-komodo/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/FaserF/ha-komodo/ci.yml?label=CI&style=flat-square)](https://github.com/FaserF/ha-komodo/actions/workflows/ci.yml)
 [![GitHub Release](https://img.shields.io/github/v/release/FaserF/ha-komodo?style=flat-square)](https://github.com/FaserF/ha-komodo/releases)
-[![License](https://img.shields.io/github/license/FaserF/ha-komodo.svg?style=flat-square)](LICENSE)
-[![Hermes Agent](https://img.shields.io/badge/managed_by-Hermes_Fleet_AI-blue.svg)](https://github.com/apps/faserf-hermes-agent)
+[![License](https://img.shields.io/github/license/FaserF/ha-komodo?style=flat-square)](LICENSE)
 <!-- ha-marketplace:exclude-end -->
 
 ## 🧭 Quick Links
 
-| | | | |
-| :--- | :--- | :--- | :--- |
-| [📖 Repository](https://github.com/FaserF/ha-komodo) | [✨ Features](#-features) | [📦 Installation](#-installation) | [🐛 Issues](https://github.com/FaserF/ha-komodo/issues) |
-| [🏠 All HA Projects](https://fabiseitz.de/ha) | [🤝 Contributing](#-contributing) | [❤️ Support](#-support-this-project) | [📄 License](#-license) |
+[📖 Repository](https://github.com/FaserF/ha-komodo) · [📦 Installation](#-installation) · [🐛 Issues](https://github.com/FaserF/ha-komodo/issues) · [🏠 All HA Projects](https://faserf.github.io/hassio-addons/store/) · [🤝 Contributing](#-contributing) · [❤️ Support](#-support-this-project) · [📄 License](#-license)
 <!-- readme:header-end -->
 
 <!-- readme:custom-start -->
@@ -106,14 +102,22 @@ This integration is an **independent, community-maintained project** and is **no
 ### Home Assistant Marketplace (fka HACS) (Recommended)
 
 1. Open **Home Assistant Marketplace** (or **HACS**) in Home Assistant.
-2. Search for **wt-ha-komodo** (or add `https://github.com/FaserF/ha-komodo` as a custom repository).
+2. Search for **ha-komodo** (or add `https://github.com/FaserF/ha-komodo` as a custom repository).
 3. Download the integration and restart Home Assistant.
-4. Add the integration via **Settings → Devices & Services → Add Integration** (`wt-ha-komodo`).
+4. Add the integration via **Settings → Devices & Services → Add Integration** (`ha-komodo`).
 
-> 💡 **Browse all FaserF Home Assistant integrations & add-ons:** [https://fabiseitz.de/ha](https://fabiseitz.de/ha)
+> 💡 **Browse all FaserF Home Assistant integrations & add-ons:** [https://faserf.github.io/hassio-addons/store/](https://faserf.github.io/hassio-addons/store/)
 
 <!-- ha-marketplace:exclude-end -->
 <!-- readme:install-end -->
+
+<!-- readme:ecosystem-start -->
+## 🌐 FaserF Ecosystem
+
+Part of the **FaserF Home Assistant Ecosystem** — discover more integrations and Supervisor apps in the **[Unified HA Store](https://faserf.github.io/hassio-addons/store/)**.
+
+[Store Listing](https://faserf.github.io/hassio-addons/store/ha-komodo/) · [Browse All HA Apps & Integrations](https://faserf.github.io/hassio-addons/store/) · [Optional: HA Sentinel Docs](https://faserf.github.io/ha-sentinel/)
+<!-- readme:ecosystem-end -->
 
 <!-- readme:support-start -->
 ## ❤️ Support This Project
@@ -131,14 +135,6 @@ More sponsorship options: [https://github.com/sponsors/FaserF](https://github.co
 <!-- readme:support-end -->
 
 <!-- readme:footer-start -->
-## 🤖 Autonomous Agent Commands
-
-Interact with `faserf-hermes-agent[bot]` in issues and pull requests:
-
-- `@faserf-hermes-agent review` — Request an on-demand automated code review.
-- `@faserf-hermes-agent resolve` — Request autonomous investigation and bugfix PR generation.
-- `@faserf-hermes-agent help` — Display supported commands and capabilities.
-
 ## 🤝 Contributing
 
 Contributions, issues, and feature requests are welcome via the [issues page](https://github.com/FaserF/ha-komodo/issues).
