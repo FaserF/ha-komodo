@@ -103,15 +103,32 @@ class KomodoUpdateEntity(
             current = service.update_info.current_version
             if not current or current == "0":
                 current = service.installed_version
+            latest = service.update_info.new_version
+            if not latest or latest == "0":
+                latest = (
+                    f"{current} (update available)"
+                    if current and not is_generic_version(current)
+                    else "update available"
+                )
             self._attr_installed_version = current
-            self._attr_latest_version = service.update_info.new_version
+            self._attr_latest_version = latest
             self._attr_title = f"{self._service_name}"
             self._attr_release_summary = service.update_info.release_summary
+            url_ver = (
+                None
+                if (
+                    not latest
+                    or is_generic_version(latest)
+                    or latest.startswith("sha256:")
+                    or "update available" in latest.lower()
+                )
+                else latest.split(" (", 1)[0]
+            )
             self._attr_release_url = service.update_info.release_url or derive_changelog_url(
                 image=service.effective_image or service.image,
                 labels=service.labels,
                 stack_repo_link=stack_repo_link,
-                version=service.update_info.new_version,
+                version=url_ver,
             )
         elif service:
             installed = service.installed_version
@@ -337,8 +354,18 @@ class KomodoDeploymentUpdateEntity(
         self._attr_latest_version = dep.latest_version or (
             "update available" if dep.update_available else self._attr_installed_version
         )
+        url_ver = (
+            None
+            if (
+                not self._attr_latest_version
+                or is_generic_version(self._attr_latest_version)
+                or self._attr_latest_version.startswith("sha256:")
+                or "update available" in self._attr_latest_version.lower()
+            )
+            else self._attr_latest_version.split(" (", 1)[0]
+        )
         self._attr_release_url = derive_changelog_url(
-            image=dep.image, version=self._attr_latest_version
+            image=dep.image, version=url_ver
         )
 
     @property

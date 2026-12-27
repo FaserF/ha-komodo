@@ -270,11 +270,16 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                 ):
                     service.update_info = previous_update_info
                 elif service.has_container:
-                    update_info = KomodoUpdateInfo(
-                        now,
-                        current_version=service.installed_version,
-                        update_source=service.update_source,
-                    )
+                    # Preserve previous metadata during refresh to avoid UI flicker.
+                    if previous_update_info is not None:
+                        previous_update_info.info_updated_at = now
+                        update_info = previous_update_info
+                    else:
+                        update_info = KomodoUpdateInfo(
+                            now,
+                            current_version=service.installed_version,
+                            update_source=service.update_source,
+                        )
                     service.update_info = update_info
                     self._schedule_release_probe(update_info, stack_id, service)
                 else:
@@ -454,6 +459,7 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
             session = async_get_clientsession(self.hass)
             remote_labels: dict[str, str] = {}
 
+            remote_labels: dict[str, str] = {}
             if effective_img and not effective_img.startswith("sha256:"):
                 remote_labels = await self._probe_release_info(
                     update_info,
@@ -537,9 +543,15 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                 new_short = short_digest(update_info.latest_digest)
                 old_short = short_digest(update_info.installed_digest)
                 if new_short and new_short != old_short:
-                    update_info.new_version = new_short
-                    if is_generic_version(update_info.current_version) and old_short:
-                        update_info.current_version = old_short
+                    if not is_generic_version(update_info.current_version):
+                        base_ver = update_info.current_version.split(" (", 1)[0]
+                        if old_short:
+                            update_info.current_version = f"{base_ver} ({old_short})"
+                        update_info.new_version = f"{base_ver} ({new_short})"
+                    else:
+                        update_info.new_version = new_short
+                        if old_short:
+                            update_info.current_version = old_short
                 elif (
                     update_info.latest_revision
                     and update_info.latest_revision != update_info.current_revision
