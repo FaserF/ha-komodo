@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   scheduled-beta:
-    uses: FaserF/repo-template/.github/workflows/reusable-scheduled-beta.yml@0721a42405ade5c2735f1d262027ee576c8265e4
+    uses: FaserF/repo-template/.github/workflows/reusable-scheduled-beta.yml@v12.4.0
     with:
       force: ${{ github.event.inputs.force || false }}
     secrets: inherit
