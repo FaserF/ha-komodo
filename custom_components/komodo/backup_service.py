@@ -63,7 +63,9 @@ async def async_create_backup_snapshot(
     entries = hass.config_entries.async_entries(DOMAIN)
     ret_days = DEFAULT_BACKUP_RETENTION_DAYS
     if entries:
-        ret_days = int((entries[0].options or {}).get(CONF_BACKUP_RETENTION_DAYS, DEFAULT_BACKUP_RETENTION_DAYS))
+        opts: dict[str, Any] = dict(entries[0].options or {})
+        raw_ret = opts.get(CONF_BACKUP_RETENTION_DAYS, DEFAULT_BACKUP_RETENTION_DAYS)
+        ret_days = int(raw_ret)
     payload = _collect_snapshot(hass)
     return await async_write_backup_file(
         hass,
