@@ -15,7 +15,7 @@
 
 ## 🧭 Quick Links
 
-[📖 Repository](https://github.com/FaserF/ha-komodo) · [📦 Installation](#-installation) · [🐛 Issues](https://github.com/FaserF/ha-komodo/issues) · [🏠 All HA Projects](https://faserf.github.io/hassio-addons/store/) · [🤝 Contributing](#-contributing) · [❤️ Support](#-support-this-project) · [📄 License](#-license)
+[📖 Docs](https://faserf.github.io/ha-komodo/) · [📦 Installation](#-installation) · [🐛 Issues](https://github.com/FaserF/ha-komodo/issues) · [🏠 All HA Projects](https://faserf.github.io/hassio-addons/store/) · [🤝 Contributing](#-contributing) · [❤️ Support](#-support-this-project) · [📄 License](#-license)
 <!-- readme:header-end -->
 
 <!-- readme:custom-start -->
@@ -35,7 +35,7 @@ This gives you full visibility and basic control over your Komodo-managed infras
 ***
 
 <!-- ha-marketplace:exclude-start -->
-## Configuration
+## ⚙️ Configuration
 
 ### Home Assistant Setup
 
@@ -51,7 +51,7 @@ This gives you full visibility and basic control over your Komodo-managed infras
 
 ***
 
-## Devices & Entities
+## 🧩 Devices & Entities
 
 Once configured, the integration creates one device per server and one device per stack found in your Komodo instance.
 
@@ -90,7 +90,7 @@ For every service the stack device additionally gets diagnostic sensors with the
 
 These sensors are **disabled by default**. Enable them for all containers at once per category (CPU, memory, network, disk I/O) with the **Enable container ... sensors** options (during setup, or later via **Configure** on the integration), or enable single sensors in the entity settings. They have no state class, so Home Assistant does not keep long-term statistics for them.
 
-## Disclaimer
+## ⚠️ Disclaimer
 
 This integration is an **independent, community-maintained project** and is **not affiliated with, endorsed by, or officially associated with the Komodo project** or its developers.
 <!-- readme:custom-end -->
