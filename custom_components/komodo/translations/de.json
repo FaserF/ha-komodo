@@ -32,7 +32,7 @@
         },
         "description": "{start_banner}",
         "data_description": {
-          "host": "Basis-URL deiner Komodo-Core-Instanz (z. B. https://komodo.example.com).",
+          "host": "Basis-URL deiner Komodo-Core-Instanz inklusive Schema und Port.",
           "key": "API-Schlüssel aus den Komodo-Benutzereinstellungen.",
           "secret": "Zugehöriges API-Secret zum API-Schlüssel.",
           "container_cpu": "Diagnosesensoren für die CPU-Auslastung pro Container aktivieren.",

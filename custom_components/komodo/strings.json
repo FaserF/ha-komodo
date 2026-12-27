@@ -15,7 +15,7 @@
           "code": "User-Code"
         },
         "data_description": {
-          "host": "Base URL of your Komodo Core instance (e.g. https://komodo.example.com).",
+          "host": "Base URL including scheme and port of your Komodo Core instance.",
           "key": "API key generated in Komodo user settings.",
           "secret": "Matching API secret generated with the API key.",
           "container_cpu": "Expose per-container CPU usage diagnostic sensors.",
