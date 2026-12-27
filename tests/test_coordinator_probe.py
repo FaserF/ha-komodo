@@ -278,7 +278,9 @@ async def test_coordinator_update_data_and_timeout() -> None:
 
     coord.my_api.read.listServers = AsyncMock(return_value=[])
     coord.my_api.read.listStacks = AsyncMock(return_value=[])
-    coord.my_api.read.listAlerts = AsyncMock(return_value=[])
+    coord.my_api.read.listAlerts = AsyncMock(
+        return_value=SimpleNamespace(alerts=[], next_page=None)
+    )
     coord.my_api.read.listAllStackServices = AsyncMock(return_value=[])
     coord.my_api.read.listBuilds = AsyncMock(return_value=[])
     coord.my_api.read.listProcedures = AsyncMock(return_value=[])
