@@ -1,0 +1,26 @@
+{
+  "entity": {
+    "button": {
+      "refresh": {
+        "default": "mdi:refresh"
+      },
+      "deploy": {
+        "default": "mdi:rocket-launch"
+      },
+      "run_build": {
+        "default": "mdi:hammer-wrench"
+      },
+      "run_procedure": {
+        "default": "mdi:play-circle-outline"
+      },
+      "run_action": {
+        "default": "mdi:lightning-bolt"
+      }
+    },
+    "update": {
+      "service_update": {
+        "default": "mdi:package-up"
+      }
+    }
+  }
+}
