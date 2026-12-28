@@ -35,7 +35,6 @@ try:
         compare_versions,
         extract_release_summary,
         extract_zip_safe,
-        is_newer,
         normalize_version,
         rollback_dir_swap,
     )
@@ -53,7 +52,6 @@ except ImportError:
         compare_versions,
         extract_release_summary,
         extract_zip_safe,
-        is_newer,
         normalize_version,
         rollback_dir_swap,
     )
