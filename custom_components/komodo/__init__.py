@@ -1,6 +1,7 @@
 """The Komodo integration."""
 
 import logging
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -57,7 +58,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await komodo.coordinator.async_config_entry_first_refresh()
 
     # Clean up obsolete or orphaned devices and entities from earlier versions
-    _async_cleanup_obsolete_entities(hass, entry.entry_id)
+    _async_cleanup_obsolete_entities(hass, entry.entry_id, coordinator=komodo.coordinator)
 
     # Register the main Komodo device and server devices up front, so the stack
     # devices of all platforms can reference them via their device registry id.
@@ -163,10 +164,24 @@ async def async_remove_config_entry_device(
 
 
 @callback
-def _async_cleanup_obsolete_entities(hass: HomeAssistant, entry_id: str) -> None:
+def _async_cleanup_obsolete_entities(
+    hass: HomeAssistant,
+    entry_id: str,
+    coordinator: Any | None = None,
+) -> None:
     """Clean up obsolete or orphaned devices and entities from previous versions."""
     device_reg = dr.async_get(hass)
     entity_reg = er.async_get(hass)
+
+    valid_update_uids: set[str] | None = None
+    if coordinator is not None and getattr(coordinator, "data", None) is not None:
+        valid_update_uids = set()
+        for stack in coordinator.data.stacks.values():
+            for service in stack.services.values():
+                valid_update_uids.add(f"{entry_id}_{stack.id}_{service.name}_update")
+        for dep in getattr(coordinator.data, "deployments", {}).values():
+            valid_update_uids.add(f"{entry_id}_{dep.id}_deployment_update")
+            valid_update_uids.add(f"{entry_id}_deployment_{dep.id}_deployment_update")
 
     # Clean up obsolete entities
     for entity in list(er.async_entries_for_config_entry(entity_reg, entry_id)):
@@ -178,6 +193,17 @@ def _async_cleanup_obsolete_entities(hass: HomeAssistant, entry_id: str) -> None
         # Obsolete old-style procedure button entities <entry_id>_button_<id>
         elif "_button_6a" in uid:
             _LOGGER.info("Removing obsolete procedure button entity %s (%s)", entity.entity_id, uid)
+            entity_reg.async_remove(entity.entity_id)
+        # Orphaned stack/service/deployment update entities removed from Komodo
+        elif (
+            valid_update_uids is not None
+            and entity.domain == "update"
+            and uid.startswith(f"{entry_id}_")
+            and (uid.endswith("_update") or uid.endswith("_deployment_update"))
+            and uid != f"{entry_id}_self_update"
+            and uid not in valid_update_uids
+        ):
+            _LOGGER.info("Removing orphaned Komodo update entity %s (%s)", entity.entity_id, uid)
             entity_reg.async_remove(entity.entity_id)
 
     # Clean up phantom Unknown Server devices

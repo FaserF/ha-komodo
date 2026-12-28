@@ -189,7 +189,12 @@ class GitHubChangelogClient:
             ):
                 return res
 
-        return await self._try_recent_commits(session, source)
+        return await self._try_recent_commits(
+            session,
+            source,
+            current_version=current_version,
+            latest_version=latest_version,
+        )
 
     async def _try_changelog_md(
         self,
@@ -262,9 +267,20 @@ class GitHubChangelogClient:
             sections.append(f"{header}\n\n{body}".strip())
 
         latest_rel = matched[0]
-        latest_url = str(latest_rel.get("html_url") or f"{source.repo_url}/releases")
+        latest_tag = str(latest_rel.get("tag_name") or "").strip()
+        latest_rel_ver = _match_release_tag_version(latest_tag, subpath_hint=sub)
+        skewed = bool(
+            lat_valid
+            and latest_rel_ver
+            and _ver_cmp(latest_rel_ver, latest_version or "") == -1
+        )
+        if skewed:
+            latest_url = f"{source.repo_url}/releases"
+            summary = f"{latest_version} (newest GitHub release: {latest_tag})"
+        else:
+            latest_url = str(latest_rel.get("html_url") or f"{source.repo_url}/releases")
+            summary = str(latest_rel.get("name") or latest_tag or "").strip() or None
         combined = _truncate_markdown("\n\n---\n\n".join(sections), latest_url)
-        summary = str(latest_rel.get("name") or latest_rel.get("tag_name") or "").strip() or None
         return ChangelogResult(
             markdown=combined, summary=summary, url=latest_url, source="github_releases"
         )
@@ -309,8 +325,16 @@ class GitHubChangelogClient:
         self,
         session: aiohttp.ClientSession,
         source: GitHubSource,
+        *,
+        current_version: str | None = None,
+        latest_version: str | None = None,
     ) -> ChangelogResult | None:
         """Fallback to recent commits when CHANGELOG.md, Releases, and Compare are absent."""
+        # Multi-version packaging repos (e.g. docker-library/python) mix unrelated version
+        # branches on HEAD; avoid attributing e.g. 3.16-rc commits to a 3.15-alpine image.
+        is_multi_ver_repo = source.owner.lower() == "docker-library" and not source.clean_subpath
+        if is_multi_ver_repo:
+            return None
         api_url = f"https://api.github.com/repos/{source.full_name}/commits?per_page=8"
         if source.clean_subpath:
             api_url += f"&path={source.clean_subpath}"
@@ -318,6 +342,7 @@ class GitHubChangelogClient:
         if not isinstance(data, list) or not data:
             return None
 
+        del current_version, latest_version
         lines = [f"### Recent commits on `{source.full_name}`", ""]
         latest_sha = ""
         latest_msg = ""

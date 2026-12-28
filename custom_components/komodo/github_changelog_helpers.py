@@ -28,6 +28,27 @@ _HEADING_RE = re.compile(
     r"^#{2,3}\s+\[?(?:dev[_-])?v?(?P<ver>\d+(?:\.\d+)+(?:[-._][0-9A-Za-z._-]+)?)\]?(?:\s|$|\()",
     re.MULTILINE,
 )
+_UNRELEASED_HEADING_RE = re.compile(
+    r"(?i)\b(unreleased|tbd|tba|wip|next|20\dx-xx-xx|xxxx-xx-xx|xx-xx)\b"
+)
+_RESERVED_GITHUB_OWNERS = frozenset(
+    {
+        "orgs",
+        "users",
+        "sponsors",
+        "features",
+        "marketplace",
+        "topics",
+        "settings",
+        "user-attachments",
+        "about",
+        "security",
+        "explore",
+        "pricing",
+        "login",
+        "join",
+    }
+)
 _HEX_SHA_RE = re.compile(r"^[0-9a-f]{7,40}$", re.IGNORECASE)
 _TAG_PREFIX_SPLIT_RE = re.compile(r"^(?:.+?[-_/])?v?(?P<ver>\d+(?:\.\d+)+(?:[-.][0-9A-Za-z.-]+)?)$")
 
@@ -96,12 +117,15 @@ def parse_github_source(url: str | None) -> GitHubSource | None:
     """Parse a GitHub URL (including monorepo /tree/ or /blob/ paths)."""
     if not url:
         return None
-    m = _GITHUB_HOST_RE.match(url.strip())
+    raw = url.strip()
+    if "/pkgs/" in raw.lower():
+        return None
+    m = _GITHUB_HOST_RE.match(raw)
     if not m:
         return None
     owner = m.group("owner")
     repo = m.group("repo")
-    if not owner or not repo:
+    if not owner or not repo or owner.lower() in _RESERVED_GITHUB_OWNERS:
         return None
     ref = m.group("ref")
     subpath = m.group("subpath")
@@ -113,7 +137,8 @@ def infer_github_source(
     labels: dict[str, str] | None = None,
     stack_repo_link: str | None = None,
 ) -> GitHubSource | None:
-    """Best-effort GitHubSource from OCI labels, stack link, or GHCR image ref."""
+    """Best-effort GitHubSource from OCI labels or container registry image ref."""
+    del stack_repo_link  # Stack GitOps repo is deployment config, not upstream image source.
     labels = labels or {}
     for key in (
         "org.opencontainers.image.source",
@@ -126,14 +151,15 @@ def infer_github_source(
             if src := parse_github_source(val):
                 return src
 
-    if src := parse_github_source(stack_repo_link):
-        return src
-
     if image and not image.startswith("sha256:"):
         cleaned = clean_image_name(image).split("@")[0].split(":")[0]
         parts = cleaned.split("/")
+        if parts and parts[0] in ("docker.io", "index.docker.io"):
+            parts = parts[1:]
         if len(parts) >= 3 and parts[0] in ("ghcr.io", "docker.pkg.github.com"):
             return GitHubSource(owner=parts[1], repo=parts[2])
+        if len(parts) >= 3 and parts[0] == "lscr.io" and parts[1] == "linuxserver":
+            return GitHubSource(owner="linuxserver", repo=f"docker-{parts[2]}")
     return None
 
 
@@ -224,6 +250,12 @@ def extract_changelog_between(
     selected: list[str] = []
     for idx, match in enumerate(matches):
         ver = match.group("ver")
+        line_end = markdown.find("\n", match.start())
+        heading_line = markdown[match.start() : line_end if line_end != -1 else len(markdown)]
+        if _UNRELEASED_HEADING_RE.search(heading_line) and not (
+            lat_valid and _ver_cmp(ver, latest_version or "") == 0
+        ):
+            continue
         start = match.start()
         end = matches[idx + 1].start() if idx + 1 < len(matches) else len(markdown)
         section = markdown[start:end].strip()

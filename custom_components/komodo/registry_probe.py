@@ -392,11 +392,31 @@ class RegistryProbeClient:
                 if resp.status == 200:
                     data = await resp.json()
                     blob = f"{data.get('description', '')}\n{data.get('full_description', '')}"
-                    if m := re.search(
+                    reserved = {
+                        "orgs",
+                        "users",
+                        "sponsors",
+                        "features",
+                        "marketplace",
+                        "topics",
+                        "settings",
+                        "user-attachments",
+                        "about",
+                        "security",
+                        "explore",
+                        "pricing",
+                        "login",
+                        "join",
+                    }
+                    for m in re.finditer(
                         r"https?://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)", blob
                     ):
                         repo_slug = m.group(1).rstrip(").,;\"'").removesuffix(".git")
+                        owner = repo_slug.split("/", 1)[0].lower()
+                        if owner in reserved:
+                            continue
                         found = f"https://github.com/{repo_slug}"
+                        break
         except (TimeoutError, aiohttp.ClientError, ValueError) as err:
             _LOGGER.debug("Docker Hub source lookup failed for %s: %s", ref.repository, err)
         self._dockerhub_source_cache[ref.repository] = (now, found)

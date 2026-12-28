@@ -30,6 +30,8 @@ from .utils import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+# Serialize pull+deploy operations per Komodo stack to prevent "Resource is busy" errors.
+_STACK_LOCKS: dict[str, asyncio.Lock] = {}
 
 
 class KomodoUpdateEntity(
@@ -74,6 +76,11 @@ class KomodoUpdateEntity(
         if not stack:
             return None
         return stack.services.get(self._service_name)
+
+    @property
+    def available(self) -> bool:
+        """Return True while coordinator is healthy and the service still exists."""
+        return super().available and self._find_service() is not None
 
     @property
     def has_update(self) -> bool:
@@ -234,34 +241,36 @@ class KomodoUpdateEntity(
         self.async_write_ha_state()
 
         try:
-            # Pull latest image first so stacks without auto_pull still update.
-            pull_update: Update = await asyncio.wait_for(
-                self.coordinator.my_api.execute.pullStack(
-                    PullStack(stack=self._stack_id, services=[self._service_name])
-                ),
-                timeout=30.0,
-            )
-            await wait_for_completion(
-                self.coordinator.my_api,
-                pull_update,
-                f"Pull of {self._stack_name}/{self._service_name}",
-            )
+            stack_lock = _STACK_LOCKS.setdefault(self._stack_id, asyncio.Lock())
+            async with stack_lock:
+                # Pull latest image first so stacks without auto_pull still update.
+                pull_update: Update = await asyncio.wait_for(
+                    self.coordinator.my_api.execute.pullStack(
+                        PullStack(stack=self._stack_id, services=[self._service_name])
+                    ),
+                    timeout=30.0,
+                )
+                await wait_for_completion(
+                    self.coordinator.my_api,
+                    pull_update,
+                    f"Pull of {self._stack_name}/{self._service_name}",
+                )
 
-            self._attr_update_percentage = 55
-            self.async_write_ha_state()
+                self._attr_update_percentage = 55
+                self.async_write_ha_state()
 
-            # Deploy the updated service.
-            update: Update = await asyncio.wait_for(
-                self.coordinator.my_api.execute.deployStack(
-                    DeployStack(stack=self._stack_id, services=[self._service_name])
-                ),
-                timeout=30.0,
-            )
-            await wait_for_completion(
-                self.coordinator.my_api,
-                update,
-                f"Update of {self._stack_name}/{self._service_name}",
-            )
+                # Deploy the updated service.
+                update: Update = await asyncio.wait_for(
+                    self.coordinator.my_api.execute.deployStack(
+                        DeployStack(stack=self._stack_id, services=[self._service_name])
+                    ),
+                    timeout=30.0,
+                )
+                await wait_for_completion(
+                    self.coordinator.my_api,
+                    update,
+                    f"Update of {self._stack_name}/{self._service_name}",
+                )
             self._attr_update_percentage = 90
             self.async_write_ha_state()
             _LOGGER.info("Update complete for %s/%s", self._stack_name, self._service_name)
@@ -346,6 +355,11 @@ class KomodoDeploymentUpdateEntity(
             if self.coordinator.data
             else None
         )
+
+    @property
+    def available(self) -> bool:
+        """Return True while coordinator is healthy and the deployment still exists."""
+        return super().available and self._find_deployment() is not None
 
     @property
     def has_update(self) -> bool:

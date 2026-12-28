@@ -40,12 +40,31 @@ def parse_vcs_url(url: str | None) -> str | None:
         return f"https://{host}/{owner}/{repo}"
 
     # HTTP/HTTPS format: https://host/owner/repo(.git)(/tree/...|/blob/...|/releases/...|#ref)
+    if "/pkgs/" in u.lower():
+        return None
     http_match = re.search(
         r"https?://([^/#?]+)/([^/#?]+)/([^/#?]+?)(?:\.git)?(?:/(?:tree|blob|releases|commit|compare)/.*|[#?].*|/)?$",
         u,
     )
     if http_match:
         host, owner, repo = http_match.group(1), http_match.group(2), http_match.group(3)
+        if host.lower() == "github.com" and owner.lower() in {
+            "orgs",
+            "users",
+            "sponsors",
+            "features",
+            "marketplace",
+            "topics",
+            "settings",
+            "user-attachments",
+            "about",
+            "security",
+            "explore",
+            "pricing",
+            "login",
+            "join",
+        }:
+            return None
         return f"https://{host}/{owner}/{repo}"
 
     return None
@@ -135,10 +154,9 @@ def derive_changelog_url(
                 return val_clean
 
     # Candidate 2: VCS source repository label (OCI standard or label-schema)
-    source_candidate = (
-        labels.get("org.opencontainers.image.source")
-        or labels.get("org.label-schema.vcs-url")
-        or stack_repo_link
+    del stack_repo_link  # Stack GitOps repo is deployment config, not upstream image source.
+    source_candidate = labels.get("org.opencontainers.image.source") or labels.get(
+        "org.label-schema.vcs-url"
     )
     if isinstance(source_candidate, str) and source_candidate.strip():
         tree_match = re.match(
@@ -182,20 +200,26 @@ def derive_changelog_url(
         if clean_url.startswith("http"):
             return clean_url
 
-    # Candidate 4: Registry-based repository link (Docker Hub, GHCR, Quay)
+    # Candidate 4: Registry-based repository link (Docker Hub, GHCR, LSCR, Quay)
     if image and not image.startswith("sha256:"):
         cleaned_img = _clean_image_name(image).split("@")[0].split(":")[0]
         if "/" in cleaned_img:
             parts = cleaned_img.split("/")
+            if parts[0] in ("docker.io", "index.docker.io"):
+                parts = parts[1:]
             if parts[0] == "ghcr.io" and len(parts) >= 3:
                 owner, repo = parts[1], parts[2]
                 return f"https://github.com/{owner}/{repo}/releases"
+            if parts[0] == "lscr.io" and len(parts) >= 3 and parts[1] == "linuxserver":
+                return f"https://github.com/linuxserver/docker-{parts[2]}/releases"
             if parts[0] == "quay.io" and len(parts) >= 3:
                 return f"https://quay.io/repository/{parts[1]}/{parts[2]}"
             if parts[0] == "docker.pkg.github.com" and len(parts) >= 3:
                 return f"https://github.com/{parts[1]}/{parts[2]}/releases"
             if len(parts) == 2 and "." not in parts[0] and ":" not in parts[0]:
                 return f"https://hub.docker.com/r/{parts[0]}/{parts[1]}/tags"
+            if len(parts) == 1:
+                return f"https://hub.docker.com/_/{parts[0]}/tags"
         elif cleaned_img:
             return f"https://hub.docker.com/_/{cleaned_img}/tags"
 

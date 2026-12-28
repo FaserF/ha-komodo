@@ -32,6 +32,7 @@ try:
         async_download_verified,
         atomic_swap_dir,
         clamp_latest,
+        compare_versions,
         extract_release_summary,
         extract_zip_safe,
         is_newer,
@@ -49,6 +50,7 @@ except ImportError:
         async_download_verified,
         atomic_swap_dir,
         clamp_latest,
+        compare_versions,
         extract_release_summary,
         extract_zip_safe,
         is_newer,
@@ -73,8 +75,11 @@ def version_is_newer(
         return False
     if not latest_version or not installed_version:
         return bool(has_update_hint)
-    if is_newer(latest_version, installed_version):
+    cmp_val = compare_versions(latest_version, installed_version)
+    if cmp_val == 1:
         return True
+    if cmp_val == -1:
+        return False
     if has_update_hint is not None:
         return has_update_hint
     return False

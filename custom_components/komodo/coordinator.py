@@ -398,12 +398,15 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                 )
 
             merged_labels = {**labels, **remote_labels}
+            prev_ver = service.update_info.new_version if service.update_info else None
+            if update_info.new_version and prev_ver and update_info.new_version != prev_ver and not is_generic_version(update_info.new_version):
+                update_info.release_notes = update_info.release_summary = update_info.release_url = update_info.changelog_source = None
+
             # Resolve rich changelog markdown (CHANGELOG.md -> GitHub Releases -> Compare -> Commits)
             if not update_info.release_notes:
                 gh_src = infer_github_source(
                     image=effective_img or service.image,
                     labels=merged_labels,
-                    stack_repo_link=stack_repo_link,
                 )
                 if gh_src is None and effective_img:
                     if dh_url := await self._registry_probe.fetch_dockerhub_source_url(
@@ -431,7 +434,7 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                     if cl_res:
                         update_info.release_notes = cl_res.markdown
                         update_info.changelog_source = cl_res.source
-                        if not update_info.release_summary and cl_res.summary:
+                        if cl_res.summary:
                             update_info.release_summary = cl_res.summary
                         if cl_res.url:
                             update_info.release_url = cl_res.url
@@ -440,7 +443,6 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                 update_info.release_url = derive_changelog_url(
                     image=effective_img or service.image,
                     labels=merged_labels,
-                    stack_repo_link=stack_repo_link,
                     version=update_info.new_version or update_info.current_version,
                 )
 
@@ -450,10 +452,17 @@ class KomodoCoordinator(DataUpdateCoordinator[KomodoData]):
                     update_info.release_url,
                     image=effective_img or service.image,
                     labels=merged_labels,
-                    stack_repo_link=stack_repo_link,
                 )
 
             finalize_update_versions(service, update_info, labels)
+            if service.update_available and not update_info.release_summary:
+                cur_v = update_info.current_version or "current"
+                new_v = update_info.new_version or "latest"
+                if update_info.latest_created_at:
+                    date_str = str(update_info.latest_created_at).split("T", 1)[0]
+                    update_info.release_summary = f"{cur_v} → {new_v} (built {date_str})"
+                else:
+                    update_info.release_summary = f"{cur_v} → {new_v}"
             self.async_update_listeners()
 
     async def _fetch_container_inspect(self, stack_id: str, service_name: str) -> dict[str, Any]:

@@ -171,11 +171,21 @@ def finalize_update_versions(
         new_short = short_digest(update_info.latest_digest)
         old_short = short_digest(update_info.installed_digest)
         if new_short and new_short != old_short:
-            if not is_generic_version(update_info.current_version):
-                base_ver = update_info.current_version.split(" (", 1)[0]
-                if old_short:
-                    update_info.current_version = f"{base_ver} ({old_short})"
-                update_info.new_version = f"{base_ver} ({new_short})"
+            new_base = (
+                update_info.new_version.split(" (", 1)[0]
+                if update_info.new_version and not is_generic_version(update_info.new_version)
+                else ""
+            )
+            cur_base = (
+                update_info.current_version.split(" (", 1)[0]
+                if update_info.current_version
+                and not is_generic_version(update_info.current_version)
+                else ""
+            )
+            if cur_base or new_base:
+                if old_short and cur_base:
+                    update_info.current_version = f"{cur_base} ({old_short})"
+                update_info.new_version = f"{new_base or cur_base} ({new_short})"
             else:
                 update_info.new_version = new_short
                 if old_short:

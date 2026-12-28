@@ -161,17 +161,29 @@ def fix_host(host: str) -> str:
         return f"https://{host}"
 
 
-async def wait_for_completion(client: KomodoClient, update: Update, title: str) -> Update:
+async def wait_for_completion(
+    client: KomodoClient,
+    update: Update,
+    title: str,
+    *,
+    timeout: float = 600.0,
+) -> Update:
+    deadline = asyncio.get_running_loop().time() + timeout
     while update.status != UpdateStatus.COMPLETE:
+        if asyncio.get_running_loop().time() >= deadline:
+            raise HomeAssistantError(f"{title} timed out after {int(timeout)}s")
         await asyncio.sleep(1)
         update = await client.read.getUpdate(GetUpdate(id=update.id.oid))
 
     if update.success:
         _LOGGER.info("%s successful", title)
     else:
-        logs = "\n".join(f"[{log.stage}] {log.stderr} {log.stdout}".strip() for log in update.logs)
-        _LOGGER.error("%s failed. Logs:\n%s", title, logs)
-        raise HomeAssistantError(f"{title} failed:\n{logs}")
+        raw_logs = "\n".join(
+            f"[{log.stage}] {log.stderr} {log.stdout}".strip() for log in update.logs
+        )
+        clean_logs = re.sub(r"<[^>]+>", "", raw_logs).strip()
+        _LOGGER.error("%s failed. Logs:\n%s", title, clean_logs)
+        raise HomeAssistantError(f"{title} failed:\n{clean_logs}")
     return update
 
 
@@ -426,7 +438,7 @@ def extract_version_from_image_tag(image: str | None) -> str | None:
 
 
 _IMAGE_VARIANT_RE = re.compile(
-    r"-(?:alpine[\d.]*|slim|bookworm|bullseye|buster|trixie|jammy|noble|focal|dind|rootless|nonroot|distroless|ls\d+)(?:-[a-z0-9.]+)*$",
+    r"-(?:alpine[\d.]*|slim|bookworm|bullseye|buster|trixie|jammy|noble|focal|dind|rootless|nonroot|distroless)(?:-[a-z0-9.]+)*$",
     re.IGNORECASE,
 )
 
